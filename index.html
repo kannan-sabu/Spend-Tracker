@@ -29,13 +29,17 @@ th,td{padding:7px 8px;text-align:left;border-bottom:1px solid var(--bd);white-sp
 th{color:var(--mut);font-weight:600;font-size:12px}.r{text-align:right}
 .up{color:var(--bad)}.dn{color:var(--good)}.tag{background:var(--warn);border-radius:6px;padding:1px 6px;font-size:12px}
 .mut{color:var(--mut)}
+#lk{position:fixed;inset:0;background:var(--bg);z-index:99;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:20px;text-align:center}
+#lk form{display:flex;flex-direction:column;gap:10px;width:min(260px,100%)}
+#pin{text-align:center;font-size:22px;letter-spacing:6px}
+#lkerr{color:var(--bad);min-height:18px;font-size:13px}
 </style>
 </head>
 <body>
 <main>
 <div class="top">
-  <h1>💰 Spend Tracker</h1>
-  <div><input type="month" id="month"> <button class="g" id="exp">Export CSV</button></div>
+  <h1>💰 Spend Tracker</h1><span id="sync" class="mut" style="font-size:12px">Connecting…</span>
+  <div><input type="month" id="month"> <button class="g" id="imp">Import CSV</button><input type="file" id="impf" accept=".csv,text/csv" hidden> <button class="g" id="tpl">Template</button> <button class="g" id="exp">Export CSV</button> <button class="g" id="lock">🔒 Lock</button></div>
 </div>
 
 <div class="card">
@@ -58,12 +62,15 @@ th{color:var(--mut);font-weight:600;font-size:12px}.r{text-align:right}
 <div class="card"><h2>⚠️ Unnecessary expenses</h2><div class="sc"><table id="unl"></table></div></div>
 <div class="card"><h2>All entries this month</h2><div class="sc"><table id="all"></table></div></div>
 <p class="mut" style="font-size:12px">Data is saved in this browser only on this device. Use Export CSV for a backup.</p>
+<p><button class="g" id="chg">Change / remove PIN</button></p>
 </main>
+<div id="lk"><div style="font-size:40px">🔒</div><h2 id="lkmsg">Enter PIN</h2>
+<form id="lkf"><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="••••"><button type="submit">Continue</button><button type="button" class="g" id="skip" style="display:none">Skip for now</button></form><div id="lkerr"></div></div>
 <script>
 const CATS=["Mobile Recharge","Daily Expenses","Subscriptions/Monthly","Daily Food Expenses","Room Rent","Petrol","Travel","Grocery","EB (Electricity)","Monthly Savings","Other Expenses"];
-const MODES=["Bank / UPI","Cash","Credit Card HD","Credit Card FD"];
+const MODES=["Bank / UPI","Cash","Credit Card MB","Credit Card SG"];
 const SAV="Monthly Savings",KEY="spend_v1";
-let E=[];
+let E=[],COL=null;
 try{E=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){E=[]}
 const $=id=>document.getElementById(id);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(E))}catch(e){}};
@@ -103,15 +110,81 @@ function render(){
  $("all").innerHTML=cur.length?hd+rows([...cur]):`<tr><td class="mut">No entries for this month.</td></tr>`;
 }
 $("f").onsubmit=ev=>{ev.preventDefault();
- E.push({id:Date.now()+""+Math.random().toString(36).slice(2,6),date:$("date").value,amt:parseFloat($("amt").value)||0,cat:$("cat").value,mode:$("mode").value,note:$("note").value.trim(),unn:$("unn").checked});
- save();$("amt").value="";$("note").value="";$("unn").checked=false;
+ put({id:Date.now()+""+Math.random().toString(36).slice(2,6),date:$("date").value,amt:parseFloat($("amt").value)||0,cat:$("cat").value,mode:$("mode").value,note:$("note").value.trim(),unn:$("unn").checked});
+ $("amt").value="";$("note").value="";$("unn").checked=false;
  $("month").value=$("date").value.slice(0,7);render();$("amt").focus()};
 document.addEventListener("click",ev=>{const d=ev.target.dataset&&ev.target.dataset.d;
- if(d&&confirm("Delete this entry?")){E=E.filter(e=>e.id!==d);save();render()}});
+ if(d&&confirm("Delete this entry?")){E=E.filter(e=>e.id!==d);save();render();if(COL)COL.doc(d).delete().catch(()=>{})}});
 $("month").onchange=render;
 $("exp").onclick=()=>{const csv="Date,Category,Paid from,Note,Amount,Unnecessary\n"+E.map(e=>[e.date,e.cat,e.mode,'"'+(e.note||"").replace(/"/g,'""')+'"',e.amt,e.unn?"Yes":"No"].join(",")).join("\n");
  const a=document.createElement("a");a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(csv);a.download="spend-tracker.csv";a.click()};
-render();
+function put(e){E.push(e);save();if(COL){const{id,...rest}=e;COL.doc(id).set(rest).catch(()=>{$("sync").textContent="Sync failed – saved on this device"})}}
+async function initDb(){
+ const s=$("sync");
+ try{
+  const db=window.claude&&await claude.use("db"),user=window.claude&&await claude.use("user");
+  const id=user&&await user.id();
+  if(!db||!id){s.textContent="Saved on this device only – open from your Claude account to sync";return}
+  COL=db.collection("data/users/"+id+"/entries");
+  let first=true;
+  COL.onSnapshot(snap=>{
+   if(first&&snap.empty&&E.length){first=false;E.forEach(e=>{const{id:i,...r}=e;COL.doc(i).set(r)});return}
+   first=false;
+   E=snap.docs.map(d=>({id:d.id,...d.data()}));save();render();s.textContent="☁️ Synced across your devices"
+  },()=>{s.textContent="Sync error – saved on this device"});
+ }catch(e){s.textContent="Saved on this device only"}
+}
+const PK="spend_pin_v1";
+const H=async s=>{try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("st:"+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=0;for(const c of "st:"+s)h=(h*31+c.charCodeAt(0))|0;return"f"+h}};
+const getPin=()=>{try{return localStorage.getItem(PK)}catch(e){return null}};
+let mode,tmp="";
+const unlock=()=>{$("lk").style.display="none";$("pin").value=""};
+function showLock(m){mode=m;$("lk").style.display="flex";$("pin").value="";$("skip").style.display=m==="set"?"block":"none";
+ $("lkmsg").textContent=m==="set"?"Set a PIN (4–8 digits)":m==="confirm"?"Re-enter the PIN to confirm":"Enter PIN";$("pin").focus()}
+$("skip").onclick=unlock;
+$("lkf").onsubmit=async ev=>{ev.preventDefault();const v=$("pin").value;$("lkerr").textContent="";
+ if(!/^\d{4,8}$/.test(v)){$("lkerr").textContent="Use 4–8 digits";return}
+ if(mode==="set"){showLock("confirm");tmp=v;return}
+ if(mode==="confirm"){if(v!==tmp){showLock("set");$("lkerr").textContent="PINs didn’t match, try again";return}
+  try{localStorage.setItem(PK,await H(v))}catch(e){}unlock();return}
+ if(await H(v)===getPin())unlock();else{$("lkerr").textContent="Wrong PIN";$("pin").value=""}};
+$("lock").onclick=()=>showLock(getPin()?"enter":"set");
+function parseCSV(t){const r=[];let row=[],f="",q=false;t=t.replace(/^\uFEFF/,"");
+ for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c=='"')q=true;
+  else if(c==","){row.push(f);f=""}
+  else if(c=="\n"||c=="\r"){if(c=="\r"&&t[i+1]=="\n")i++;row.push(f);f="";if(row.some(x=>x.trim()))r.push(row);row=[]}
+  else f+=c}
+ row.push(f);if(row.some(x=>x.trim()))r.push(row);return r}
+const nm=s=>String(s).toLowerCase().replace(/[–—]/g,"-").replace(/\s+/g," ").trim();
+function nd(s){s=s.trim();let m;
+ if(m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");
+ if(m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/)){let y=m[3];if(y.length==2)y="20"+y;return y+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0")}
+ return null}
+const pick=(v,list,def)=>{v=nm(v);if(!v)return def;return list.find(x=>nm(x)===v)||list.find(x=>nm(x).includes(v)||v.includes(nm(x)))||def};
+const ek=e=>[e.date,e.amt,e.cat,e.mode,e.note].join("|");
+$("imp").onclick=()=>$("impf").click();
+$("tpl").onclick=()=>{const t="Date,Category,Paid from,Note,Amount,Unnecessary\n2026-11-01,Room Rent,Bank / UPI,November rent,8000,No\n2026-11-02,Grocery,Cash,Vegetables,450,No\n2026-11-03,Daily Expenses,Credit Card 1,Snacks,220,Yes\n";
+ const a=document.createElement("a");a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(t);a.download="spend-template.csv";a.click()};
+$("impf").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;
+ const rows=parseCSV(await f.text());ev.target.value="";
+ if(!rows.length){alert("The file is empty");return}
+ const h=rows[0].map(nm),has=h.some(x=>x.includes("date"));
+ const ix=(re,d)=>has?h.findIndex(x=>re.test(x)):d;
+ const c={d:ix(/date/,0),c:ix(/categ/,1),m:ix(/paid|mode|source|account|payment/,2),n:ix(/note|desc|remark|detail/,3),a:ix(/amount|amt|value/,4),u:ix(/unnec/,5)};
+ const seen=new Set(E.map(ek));let ok=0,dup=0,bad=0,last="";
+ for(const r of has?rows.slice(1):rows){
+  const date=c.d>=0?nd(r[c.d]||""):null,amt=c.a>=0?parseFloat(String(r[c.a]||"").replace(/[₹,\s]/g,"")):NaN;
+  if(!date||isNaN(amt)||amt<0){bad++;continue}
+  const e={id:Date.now()+""+Math.random().toString(36).slice(2,8),date,amt,cat:pick(c.c>=0?r[c.c]||"":"",CATS,"Other"),mode:pick(c.m>=0?r[c.m]||"":"",MODES,MODES[0]),note:(c.n>=0?r[c.n]||"":"").trim(),unn:c.u>=0&&/^(y|yes|true|1)/i.test((r[c.u]||"").trim())};
+  if(seen.has(ek(e))){dup++;continue}seen.add(ek(e));put(e);ok++;last=date}
+ if(last)$("month").value=last.slice(0,7);render();
+ alert(`Imported ${ok} entries. Skipped ${dup} duplicates and ${bad} rows with a missing or invalid date or amount.`)};
+$("chg").onclick=async()=>{if(!getPin()){showLock("set");return}
+ const c=prompt("Enter your current PIN");if(c&&await H(c)===getPin()){try{localStorage.removeItem(PK)}catch(e){}showLock("set")}else if(c!==null)alert("Wrong PIN")};
+showLock(getPin()?"enter":"set");
+render();initDb();
 </script>
 </body>
 </html>
