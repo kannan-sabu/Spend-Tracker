@@ -60,8 +60,8 @@ th{color:var(--mut);font-weight:600;font-size:12px}.r{text-align:right}
 <p class="mut" style="font-size:12px">Data is saved in this browser only on this device. Use Export CSV for a backup.</p>
 </main>
 <script>
-const CATS=["Mobile Recharge – No. 1","Mobile Recharge – No. 2","Mobile Recharge – No. 3","Daily Expenses","Room Rent","Petrol","Travel","Grocery","EB (Electricity)","Monthly Savings","Other"];
-const MODES=["Bank / UPI","Cash","Credit Card 1","Credit Card 2"];
+const CATS=["Mobile Recharge","Daily Expenses","Subscriptions/Monthly","Daily Food Expenses","Room Rent","Petrol","Travel","Grocery","EB (Electricity)","Monthly Savings","Other Expenses"];
+const MODES=["Bank / UPI","Cash","Credit Card HD","Credit Card FD"];
 const SAV="Monthly Savings",KEY="spend_v1";
 let E=[];
 try{E=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){E=[]}
