@@ -81,6 +81,9 @@ svg.donut{width:280px;height:280px}
 .mnav{justify-content:flex-start}
 }
 @media(min-width:1500px){main{max-width:1500px}}
+.sl{transition:opacity .15s,stroke-width .15s;cursor:pointer}.sl.on{stroke-width:38}.sl.off{opacity:.28}
+.lr{transition:opacity .15s,background .15s;border-radius:8px;padding-left:6px;padding-right:6px;cursor:default}.lr.on{background:var(--acs)}.lr.off{opacity:.45}
+#tip{position:fixed;display:none;z-index:60;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 11px;box-shadow:0 6px 20px rgba(0,0,0,.28);pointer-events:none;font-size:13px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -177,14 +180,36 @@ function badge(c,p){if(!p&&!c)return'<span class="pl pf">–</span>';if(!p)retur
 function cum(list,m){const n=dim(m),a=Array(n+1).fill(0);spend(list).forEach(e=>{const d=parseInt(String(e.date).slice(8,10),10);if(d>=1&&d<=n)a[d]+=Number(e.amt)||0});for(let i=1;i<=n;i++)a[i]+=a[i-1];return a}
 function mtd(m,cur,prv){const p=prevM(m),n=dim(m),pn=dim(p),isNow=m===today.slice(0,7),d=isNow?Number(today.slice(8,10)):n,cc=cum(cur,m),pc=cum(prv,p);return{p,n,pn,isNow,d,cc,pc,cur:cc[d],prev:pc[Math.min(d,pn)]}}
 
+let PIE=[],PT=0;
 function renderDonut(cs,ps,tot){
  const rs=CATS.filter(c=>c!==SAV).map(c=>({c,a:sum(cs.filter(e=>e.cat===c)),b:sum(ps.filter(e=>e.cat===c))})).filter(r=>r.a>0).sort((x,y)=>y.a-x.a);
+ PIE=rs;PT=tot;hideTip();
  if(!rs.length){$("donut").innerHTML='<p class="mut" style="margin:30px 0">No spends yet this month.</p>';$("legend").innerHTML="";return}
  const R=78,C=2*Math.PI*R;let off=0;
- const arcs=rs.map(r=>{const len=r.a/tot*C,s=`<circle cx="105" cy="105" r="${R}" fill="none" stroke="${colOf(r.c)}" stroke-width="30" stroke-dasharray="${Math.max(len-1.5,0.5)} ${C-Math.max(len-1.5,0.5)}" stroke-dashoffset="${-off}" transform="rotate(-90 105 105)"><title>${esc(r.c)}: ${fmt(r.a)} (${Math.round(r.a/tot*100)}%)</title></circle>`;off+=len;return s}).join("");
- $("donut").innerHTML=`<svg class="donut" viewBox="0 0 210 210" role="img" aria-label="Spend by category"><circle cx="105" cy="105" r="${R}" fill="none" stroke="var(--bd)" stroke-width="30"/>${arcs}<text x="105" y="100" text-anchor="middle" font-size="12" fill="var(--mut)">Total spent</text><text x="105" y="124" text-anchor="middle" font-size="22" font-weight="700" fill="var(--tx)">${kfmt(tot)}</text></svg>`;
- $("legend").innerHTML=rs.map(r=>`<div class="lr"><i class="dot" style="background:${colOf(r.c)}"></i><div class="nm">${esc(r.c)}<small>${Math.round(r.a/tot*100)}% of spend · last month ${fmt(r.b)}</small></div><div class="am">${fmt(r.a)}<br>${badge(r.a,r.b)}</div></div>`).join("");
+ const arcs=rs.map((r,k)=>{const len=r.a/tot*C,d=Math.max(len-1.5,0.5),s=`<circle class="sl" data-i="${k}" cx="105" cy="105" r="${R}" fill="none" stroke="${colOf(r.c)}" stroke-width="30" stroke-dasharray="${d} ${C-d}" stroke-dashoffset="${-off}" transform="rotate(-90 105 105)"></circle>`;off+=len;return s}).join("");
+ $("donut").innerHTML=`<svg class="donut" viewBox="0 0 210 210" role="img" aria-label="Spend by category"><circle cx="105" cy="105" r="${R}" fill="none" stroke="var(--bd)" stroke-width="30"/>${arcs}<text id="ct1" x="105" y="98" text-anchor="middle" font-size="12" fill="var(--mut)"></text><text id="ct2" x="105" y="122" text-anchor="middle" font-size="22" font-weight="700" fill="var(--tx)"></text><text id="ct3" x="105" y="140" text-anchor="middle" font-size="11" fill="var(--mut)"></text></svg>`;
+ $("legend").innerHTML=rs.map((r,k)=>`<div class="lr" data-i="${k}"><i class="dot" style="background:${colOf(r.c)}"></i><div class="nm">${esc(r.c)}<small>${Math.round(r.a/tot*100)}% of spend · last month ${fmt(r.b)}</small></div><div class="am">${fmt(r.a)}<br>${badge(r.a,r.b)}</div></div>`).join("");
+ hl(-1);
 }
+function hl(i){
+ document.querySelectorAll("#donut .sl").forEach((c,k)=>{c.classList.toggle("on",k===i);c.classList.toggle("off",i>=0&&k!==i)});
+ document.querySelectorAll("#legend .lr").forEach((c,k)=>{c.classList.toggle("on",k===i);c.classList.toggle("off",i>=0&&k!==i)});
+ const a=$("ct1"),b=$("ct2"),c=$("ct3");if(!a)return;
+ if(i>=0&&PIE[i]){const r=PIE[i];a.textContent=r.c.length>19?r.c.slice(0,18)+"…":r.c;b.textContent=fmt(r.a);b.setAttribute("fill",colOf(r.c));c.textContent=Math.round(r.a/PT*100)+"% of spend"}
+ else{a.textContent="Total spent";b.textContent=kfmt(PT);b.setAttribute("fill","var(--tx)");c.textContent=""}
+}
+const tip=document.createElement("div");tip.id="tip";document.body.appendChild(tip);
+function hideTip(){tip.style.display="none"}
+function showTip(i,ev){const r=PIE[i];if(!r){hideTip();return}
+ tip.innerHTML=`<b><i class="dot" style="background:${colOf(r.c)};display:inline-block;margin-right:6px"></i>${esc(r.c)}</b><br>${fmt(r.a)} · ${Math.round(r.a/PT*100)}% of spend<br><span class="mut">Last month ${fmt(r.b)}</span> ${badge(r.a,r.b)}`;
+ tip.style.display="block";const w=tip.offsetWidth,h=tip.offsetHeight;
+ tip.style.left=Math.min(ev.clientX+14,innerWidth-w-8)+"px";tip.style.top=Math.min(ev.clientY+14,innerHeight-h-8)+"px"}
+const idxOf=el=>{const t=el&&el.closest?el.closest("[data-i]"):null;return t?Number(t.dataset.i):-1};
+$("donut").addEventListener("mousemove",ev=>{const i=idxOf(ev.target);hl(i);showTip(i,ev)});
+$("donut").addEventListener("mouseleave",()=>{hl(-1);hideTip()});
+$("donut").addEventListener("click",ev=>{const i=idxOf(ev.target);hl(i);if(i<0)hideTip()});
+$("legend").addEventListener("mouseover",ev=>hl(idxOf(ev.target)));
+$("legend").addEventListener("mouseleave",()=>hl(-1));
 function renderFlow(M,m){
  $("lgc").textContent=mlabel(m);$("lgp").textContent=mlabel(M.p);
  const v=pct(M.cur,M.prev),when=M.isNow?`By day ${M.d}`:"Over the full month";
