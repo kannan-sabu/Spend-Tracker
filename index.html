@@ -40,7 +40,7 @@ svg.donut{width:210px;height:210px}
 .dot{width:11px;height:11px;border-radius:50%;flex:none}
 .lr .nm{flex:1;min-width:0}.lr .nm small{display:block;color:var(--mut)}
 .lr .am{text-align:right;font-weight:600}
-form.entry{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+form.entry{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}form.entry label{min-width:0}form.entry select{width:100%;min-width:0}
 form.entry .w{grid-column:1/-1}
 #amt{font-size:22px;font-weight:600}
 label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:3px}
@@ -60,28 +60,37 @@ svg.ch{width:100%;height:auto;display:block}.ax{fill:var(--mut);font-size:11px}.
 #setup{position:fixed;inset:0;background:var(--bg);z-index:90;display:none;align-items:center;justify-content:center;padding:18px}
 .setupbox{width:min(440px,100%);background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px}
 .setupbox label{margin:10px 0}.setupbox input{width:100%}.row2{display:flex;gap:8px}
-#frame{display:none}
+.piepair{display:grid;grid-template-columns:1fr 1fr;gap:18px}.piepair section{min-width:0}.subhead{font-size:13px;color:var(--mut);font-weight:600;margin:0 0 8px}.miniPie{width:100%;max-width:190px;height:auto;display:block;margin:0 auto}.pielegend{font-size:12px}.pir{display:flex;align-items:center;gap:7px;padding:5px 0;border-bottom:1px solid var(--bd)}.pir:last-child{border:0}.pir .dot{width:9px;height:9px}.pir b{margin-left:auto;white-space:nowrap}#frame{display:none}
+@media(max-width:959px){.piepair{grid-template-columns:1fr}.piepair section+section{border-top:1px solid var(--bd);padding-top:14px}}
 @media(min-width:700px){main{max-width:760px}}
 @media(min-width:960px){
-main{max-width:1320px;width:100%;padding:24px 36px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:start}
-main>*{margin:0}
-main>:nth-child(1),main>:nth-child(2),main>:nth-child(3){grid-column:1/-1}
-main>:nth-child(4){grid-column:1/5;grid-row:4}
-main>:nth-child(8){grid-column:1/5;grid-row:5;align-self:stretch}
-main>:nth-child(5){grid-column:5/13;grid-row:4/span 2;align-self:stretch}
-main>:nth-child(6){grid-column:1/-1;grid-row:6}
-main>:nth-child(7){grid-column:1/-1;grid-row:7}
+main{max-width:1500px;width:100%;padding:24px 36px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:start}
+main>*{margin:0;min-width:0}
+.top,.mnav,.hero,#paidFrom,#entriesCard,#incomeUsage,#creditCardPanel,#incomeCard{grid-column:1/-1}
+#addExpense{grid-column:1/5;grid-row:4}
+#trendCard{grid-column:1/5;grid-row:5;align-self:stretch}
+#categoryCard{grid-column:5/13;grid-row:4/span 2;align-self:stretch}
+#paidFrom{grid-row:6}
+#entriesCard{grid-row:7}
+#incomeUsage{grid-row:8;width:100%}
+#creditCardPanel{grid-row:9}
+#incomeCard{grid-row:10}
+#incomeUsage .piepair{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,72px)}
+#incomeUsage .piepair section{display:grid;grid-template-columns:minmax(180px,260px) minmax(0,1fr);grid-template-rows:auto 1fr;align-items:center;column-gap:20px}
+#incomeUsage .piepair .subhead{grid-column:1/-1}
+#incomeUsage .miniPie{max-width:240px;width:100%}
+#incomeUsage .pielegend{min-width:0}
 #list{columns:2;column-gap:40px}.it{break-inside:avoid}
 h1{font-size:24px}.big{font-size:46px}
-.hero .row{max-width:560px}
+.hero .row{max-width:none}
 .donutwrap{flex-direction:row;align-items:center;gap:36px}
 svg.donut{width:280px;height:280px}
 .lgd{columns:2;column-gap:32px}.lr{break-inside:avoid}
-.chips{grid-template-columns:repeat(4,1fr)}
+.chips{grid-template-columns:repeat(4,minmax(0,1fr))}.chip{min-width:0;overflow-wrap:anywhere}#modes{grid-template-columns:repeat(4,minmax(0,1fr))}#mode{width:100%;min-width:0}
 .mnav{justify-content:flex-start}
 }
 @media(min-width:1500px){main{max-width:1500px}}
-.sl{transition:opacity .15s,stroke-width .15s;cursor:pointer}.sl.on{stroke-width:38}.sl.off{opacity:.28}
+.miniSlice{transition:opacity .14s,stroke-width .14s;cursor:pointer}.miniPie:has(.miniSlice:hover) .miniSlice:not(:hover){opacity:.28}.miniSlice:hover,.miniSlice.on{stroke-width:34;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}.miniSlice.off,.pir.off{opacity:.28}.pir.on{background:var(--acs);border-radius:7px}.sl{transition:opacity .15s,stroke-width .15s;cursor:pointer}.sl.on{stroke-width:38}.sl.off{opacity:.28}
 .lr{transition:opacity .15s,background .15s;border-radius:8px;padding-left:6px;padding-right:6px;cursor:default}.lr.on{background:var(--acs)}.lr.off{opacity:.45}
 #tip{position:fixed;display:none;z-index:60;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 11px;box-shadow:0 6px 20px rgba(0,0,0,.28);pointer-events:none;font-size:13px;line-height:1.5}
 </style>
@@ -103,7 +112,7 @@ svg.donut{width:280px;height:280px}
 
   <div class="card hero" id="hero"></div>
 
-  <div class="card">
+  <div class="card" id="addExpense">
     <h2>Add an expense</h2>
     <form class="entry" id="f">
       <label class="w">Amount (₹)<input type="number" id="amt" min="0" step="0.01" inputmode="decimal" placeholder="0" required></label>
@@ -116,21 +125,54 @@ svg.donut{width:280px;height:280px}
     </form>
   </div>
 
-  <div class="card"><h2>Where your money went</h2><div class="donutwrap"><div id="donut"></div><div class="lgd" id="legend"></div></div></div>
+  <div class="card" id="trendCard"><details class="fl" open><summary>📈 Daily trend vs last month</summary>
+    <div id="flowsum" style="margin-top:8px"></div>
+    <div class="lg"><span><i class="sw" style="background:var(--ac)"></i><span id="lgc"></span></span><span><i class="sw" style="background:var(--mut)"></i><span id="lgp"></span></span></div>
+    <div id="flow"></div></details></div>
+  <div class="card" id="categoryCard"><h2>Where your money went</h2><div class="donutwrap"><div id="donut"></div><div class="lgd" id="legend"></div></div></div>
 
-  <div class="card"><h2>Paid from</h2><div class="chips" id="modes"></div></div>
+  <div class="card" id="paidFrom"><h2>Paid from</h2><div class="chips" id="modes"></div></div>
 
-  <div class="card">
+  <div class="card" id="entriesCard">
     <h2>Entries</h2>
     <div class="tabs"><button id="tAll" class="on">All</button><button id="tUn">Unnecessary</button></div>
     <div id="list"></div><div style="text-align:center;margin-top:6px"><button class="g" id="more"></button></div>
   </div>
 
-  <div class="card"><details class="fl"><summary>📈 Daily trend vs last month</summary>
-    <div id="flowsum" style="margin-top:8px"></div>
-    <div class="lg"><span><i class="sw" style="background:var(--ac)"></i><span id="lgc"></span></span><span><i class="sw" style="background:var(--mut)"></i><span id="lgp"></span></span></div>
-    <div id="flow"></div></details></div>
-</main>
+<div class="card" id="incomeUsage">
+    <h2>Income usage &amp; balance</h2>
+    <div class="piepair">
+      <section><h2 class="subhead">Spend by payment mode</h2><div id="modePie"></div><div class="pielegend" id="modeLegend"></div></section>
+      <section><h2 class="subhead">Spent vs remaining income</h2><div id="balancePie"></div><div class="pielegend" id="balanceLegend"></div></section>
+    </div>
+  </div>
+
+  <div class="card" id="creditCardPanel">
+    <h2>Credit Card Limits &amp; Billing-Cycle Spend</h2>
+    <form class="entry" id="creditForm">
+      <label>Credit Card MB · Total Limit (₹)<input type="number" id="mbLimit" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
+      <label>Credit Card SG · Total Limit (₹)<input type="number" id="sgLimit" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
+      <button class="p w" type="submit">Save credit limits</button>
+    </form>
+    <div class="chips" id="creditSummary" style="margin-top:12px"></div>
+    <p class="mut status" id="creditStatus">Only enter each card's total credit limit. Outstanding is calculated from matching expense entries.</p>
+    <div class="piepair" style="margin-top:14px">
+      <section><h2 class="subhead">Credit Card MB · Cycle usage</h2><div id="mbCardPie"></div><div class="pielegend" id="mbCardLegend"></div></section>
+      <section><h2 class="subhead">Credit Card SG · Cycle usage</h2><div id="sgCardPie"></div><div class="pielegend" id="sgCardLegend"></div></section>
+    </div>
+  </div>
+
+  <div class="card" id="incomeCard">
+    <h2>Monthly Income · <span id="incomeMonthLabel"></span></h2>
+    <form class="entry" id="incomeForm">
+      <label>Salary Amount (₹)<input type="number" id="salaryAmt" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
+      <label>Other Income Amount (₹)<input type="number" id="otherIncomeAmt" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
+      <button class="p w" type="submit">Save income for this month</button>
+    </form>
+    <p class="mut status" id="incomeStatus">Set the income amounts for the selected month.</p>
+  </div>
+
+  </main>
 
 <div id="setup"><div class="setupbox">
   <h2>Connect your Google Sheet</h2>
@@ -151,19 +193,19 @@ svg.donut{width:280px;height:280px}
 
 <script>
 "use strict";
-const CATS=["Mobile Recharge","Daily Expenses","Subscriptions/Monthly","Daily Food Expenses","Room Rent","Petrol","Travel","Grocery","EB (Electricity)","Monthly Savings","Other Expenses","Company Expenses"];
+const CATS=["Mobile Recharge","Daily Expenses","Subscriptions/Monthly","Daily Food Expenses","Room Rent","Petrol","Travel","Grocery","EB (Electricity)","Home","Monthly Savings","Other Expenses","Company Expenses"];
 const COL=["#3b82f6","#f59e0b","#8b5cf6","#ef4444","#0f9d7a","#f97316","#06b6d4","#84cc16","#eab308","#64748b","#ec4899","#a855f7"];
 const colOf=c=>COL[Math.max(0,CATS.indexOf(c))];
 const MODES=["Bank / UPI","Cash","Credit Card MB","Credit Card SG"];
 const SAV="Monthly Savings", DATA_KEY="spend_v2_cache", URL_KEY="spend_v2_url", API_KEY="spend_v2_api", PIN_KEY="spend_pin_v1";
-let E=[], busy=false, lockMode="enter", tempPin="", view="all", showAll=false;
+let E=[], SAL=[], OI=[], CARDS=[], busy=false, lockMode="enter", tempPin="", view="all", showAll=false, incomeFormMonth="";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
 const kfmt=v=>v>=1000?"₹"+(v/1000).toFixed(v>=10000?0:1)+"k":"₹"+Math.round(v);
 const todayLocal=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const today=todayLocal();
-$("date").value=today;$("month").value=today.slice(0,7);
+$("date").value=today;$("month").value=today.slice(0,7);$("mbLimit").value="0";$("sgLimit").value="0";
 $("cat").innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join("");
 $("mode").innerHTML=MODES.map(c=>`<option>${esc(c)}</option>`).join("");
 try{E=JSON.parse(localStorage.getItem(DATA_KEY)||"[]")}catch(_){E=[]}
@@ -174,6 +216,9 @@ const mlabel=m=>{const[y,mo]=m.split("-").map(Number);return new Date(y,mo-1,1).
 const dim=m=>{const[y,mo]=m.split("-").map(Number);return new Date(y,mo,0).getDate()};
 const inM=m=>E.filter(e=>String(e.date).startsWith(m));
 const sum=a=>a.reduce((s,e)=>s+(Number(e.amt)||0),0);
+const incomeAmount=(rows,m)=>{const r=rows.find(x=>x.month===m);return r?Number(r.amount)||0:0};
+const creditCard=name=>CARDS.find(c=>c.name===name)||{name,limit:0,balance:0};
+const fmtPct=(v)=>`${Math.round(v*10)/10}%`;
 const spend=a=>a.filter(e=>e.cat!==SAV);
 const pct=(c,p)=>p?Math.round((c-p)/p*100):null;
 function badge(c,p){if(!p&&!c)return'<span class="pl pf">–</span>';if(!p)return'<span class="pl pu">new</span>';const v=pct(c,p);return`<span class="pl ${v>0?"pu":v<0?"pd":"pf"}">${v>0?"▲ +":v<0?"▼ ":"• "}${v}%</span>`}
@@ -210,6 +255,79 @@ $("donut").addEventListener("mouseleave",()=>{hl(-1);hideTip()});
 $("donut").addEventListener("click",ev=>{const i=idxOf(ev.target);hl(i);if(i<0)hideTip()});
 $("legend").addEventListener("mouseover",ev=>hl(idxOf(ev.target)));
 $("legend").addEventListener("mouseleave",()=>hl(-1));
+function drawMiniPie(targetId,legendId,items,total,centerTop,centerBottom,pctBase=total,baseLabel="of income"){
+ const target=$(targetId),legend=$(legendId);const vals=items.filter(x=>x.value>0);const colors=["#0f8f6f","#f59e0b","#3b82f6","#8b5cf6","#ef4444"];
+ if(!total||!vals.length){target.innerHTML='<p class="mut" style="text-align:center;margin:22px 0">No data yet</p>';legend.innerHTML="";return}
+ const r=62,c=2*Math.PI*r;let off=0;
+ const arcs=vals.map((x,i)=>{const len=x.value/total*c;const d=Math.max(len-1,0.5),pctValue=(x.value/(pctBase||total))*100,color=x.color||colors[i%colors.length];const el=`<circle class="miniSlice" data-i="${i}" cx="80" cy="80" r="${r}" fill="none" stroke="${color}" stroke-width="25" stroke-dasharray="${d} ${c-d}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)"><title>${esc(x.label)} · ${fmtPct(pctValue)} ${baseLabel}</title></circle>`;off+=len;return el}).join("");
+ const centerPct=vals.reduce((a,x)=>a+x.value,0)/(pctBase||total)*100;
+ target.innerHTML=`<svg class="miniPie" viewBox="0 0 160 160" role="img"><circle cx="80" cy="80" r="62" fill="none" stroke="var(--bd)" stroke-width="25"/>${arcs}<text x="80" y="75" text-anchor="middle" font-size="10" fill="var(--mut)">${esc(centerTop)}</text><text x="80" y="94" text-anchor="middle" font-size="15" font-weight="700" fill="var(--tx)">${fmtPct(centerPct)}</text></svg>`;
+ legend.innerHTML=vals.map((x,i)=>`<div class="pir" data-i="${i}"><i class="dot" style="background:${x.color||colors[i%colors.length]}"></i><span>${esc(x.label)} · ${fmtPct(x.value/(pctBase||total)*100)} ${baseLabel}</span></div>`).join("");
+ const section=target.parentElement;
+ if(!section.dataset.pieHover){
+  section.dataset.pieHover="1";
+  section.addEventListener("pointerover",ev=>{const hit=ev.target.closest(".miniSlice,.pir");if(!hit)return;const i=Number(hit.dataset.i);section.querySelectorAll(".miniSlice,.pir").forEach(el=>{const on=Number(el.dataset.i)===i;el.classList.toggle("on",on);el.classList.toggle("off",!on)})});
+  section.addEventListener("pointerleave",()=>section.querySelectorAll(".miniSlice,.pir").forEach(el=>el.classList.remove("on","off")));
+ }
+}
+
+function renderIncomeCharts(m,cur){
+ const salary=incomeAmount(SAL,m),other=incomeAmount(OI,m),income=salary+other;
+ const allOut=sum(cur); // Includes Monthly Savings and every payment mode.
+ const available=income-allOut;
+ const modeItems=MODES.map((mode,i)=>({label:mode,value:sum(cur.filter(e=>e.mode===mode)),color:["#0f8f6f","#f59e0b","#3b82f6","#8b5cf6"][i]}));
+ drawMiniPie("modePie","modeLegend",modeItems,allOut,"Spend",fmtPct(income?allOut/income*100:0),income||allOut);
+ const spent=Math.max(0,allOut),balance=Math.max(0,available),over=Math.max(0,-available);
+ const balItems=available>=0?[{label:"Expenses & savings",value:spent,color:"#f59e0b"},{label:"Available balance",value:balance,color:"#0f8f6f"}].filter(x=>x.value>0):[{label:"Income",value:income,color:"#0f8f6f"},{label:"Overspent",value:over,color:"#c2362d"}].filter(x=>x.value>0);
+ drawMiniPie("balancePie","balanceLegend",balItems,balItems.reduce((a,x)=>a+x.value,0),"Income share","100%",income||allOut);
+}
+function renderIncomeForm(m){
+ $("incomeMonthLabel").textContent=mlabel(m);
+ // Income values remain stored in Google Sheets and are used for calculations,
+ // but are deliberately never populated back into the visible input fields.
+ // Keep both entry boxes at zero when changing month, syncing, or re-rendering.
+ if(incomeFormMonth!==m || !["salaryAmt","otherIncomeAmt"].includes(document.activeElement?.id)){
+  $("salaryAmt").value="0";
+  $("otherIncomeAmt").value="0";
+  incomeFormMonth=m;
+ }
+}
+function isoLocal(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function billingCycle(anchorDay,now=new Date()){
+ let y=now.getFullYear(),m=now.getMonth();
+ if(now.getDate()<anchorDay){m--;if(m<0){m=11;y--}}
+ const start=new Date(y,m,anchorDay),end=new Date(y,m+1,anchorDay-1);
+ return {start:isoLocal(start),end:isoLocal(end)};
+}
+function cardCycleSpend(name,cycle){return sum(E.filter(e=>e.mode===name&&String(e.date)>=cycle.start&&String(e.date)<=cycle.end))}
+function renderCardPie(name,cycle,limit,spent,target,legend){
+ const remaining=Math.max(0,limit-spent),over=Math.max(0,spent-limit);
+ let items;
+ if(limit<=0){items=spent>0?[{label:"Cycle spending · limit not set",value:spent,color:"#3b82f6"}]:[]}
+ else if(over>0){items=[{label:"Credit limit used",value:limit,color:"#f59e0b"},{label:"Over limit",value:over,color:"#c2362d"}]}
+ else{items=[{label:"Cycle spending",value:spent,color:"#f59e0b"},{label:"Remaining limit this cycle",value:remaining,color:"#0f8f6f"}]}
+ const total=items.reduce((a,x)=>a+x.value,0);
+ drawMiniPie(target,legend,items,total,"Limit used",fmtPct(limit?spent/limit*100:100),limit||total,"of credit limit");
+}
+function renderCreditCards(){
+ // Limits are intentionally never populated into the entry fields.
+ // They remain at zero in the UI; saved values stay in Google Sheets.
+ const mb=creditCard("Credit Card MB"),sg=creditCard("Credit Card SG");
+ const mbCycle=billingCycle(22),sgCycle=billingCycle(23);
+ const mbSpent=cardCycleSpend("Credit Card MB",mbCycle),sgSpent=cardCycleSpend("Credit Card SG",sgCycle);
+ const cardHtml=(name,cycle,limit,spent)=>`<div class="chip"><small>${esc(name)}</small><b>${fmt(spent)}</b><small>Current-cycle outstanding</small></div>`;
+ $("creditSummary").innerHTML=cardHtml("Credit Card MB",mbCycle,mb.limit,mbSpent)+cardHtml("Credit Card SG",sgCycle,sg.limit,sgSpent);
+ renderCardPie("Credit Card MB",mbCycle,mb.limit,mbSpent,"mbCardPie","mbCardLegend");
+ renderCardPie("Credit Card SG",sgCycle,sg.limit,sgSpent,"sgCardPie","sgCardLegend");
+}
+async function saveCreditCards(cards){
+ while(busy)await new Promise(r=>setTimeout(r,250));busy=true;$("creditStatus").textContent="Saving credit limits to Google Sheets…";setStatus("Saving credit limits…");
+ try{postForm("setCreditCards",{cards});let ok=false;
+  for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,i===0?1300:1000));try{const data=await jsonpRead();const got=data.creditCards||[];if(cards.every(c=>{const x=got.find(v=>v.name===c.name);return x&&Number(x.limit)===c.limit})){E=data.entries||[];SAL=data.salary||[];OI=data.otherIncome||[];CARDS=got;saveCache();$("mbLimit").value="0";$("sgLimit").value="0";render();$("mbLimit").value="0";$("sgLimit").value="0";ok=true;break}}catch(_){}}
+  $("creditStatus").textContent=ok?"Credit limits saved and synced. Outstanding amounts are calculated from expense entries.":"Could not confirm save. Check the connection and Apps Script deployment.";setStatus(ok?"☁️ Credit limits synced · "+new Date().toLocaleTimeString():"Credit limit save not confirmed");
+ }catch(err){$("creditStatus").textContent="Save failed · "+err.message;setStatus("Credit limit save failed")}finally{busy=false}
+}
+
 function renderFlow(M,m){
  $("lgc").textContent=mlabel(m);$("lgp").textContent=mlabel(M.p);
  const v=pct(M.cur,M.prev),when=M.isNow?`By day ${M.d}`:"Over the full month";
@@ -229,13 +347,15 @@ function renderList(cur){
 }
 function render(){
  const m=$("month").value||today.slice(0,7),p=prevM(m),cur=inM(m),prv=inM(p),cs=spend(cur),ps=spend(prv),tot=sum(cs),ptot=sum(ps);
- const unT=sum(cs.filter(e=>e.unn)),punT=sum(ps.filter(e=>e.unn)),sv=sum(cur.filter(e=>e.cat===SAV)),M=mtd(m,cur,prv);
+ const unT=sum(cs.filter(e=>e.unn)),punT=sum(ps.filter(e=>e.unn)),sv=sum(cur.filter(e=>e.cat===SAV)),M=mtd(m,cur,prv),salary=incomeAmount(SAL,m),other=incomeAmount(OI,m),income=salary+other,allOut=sum(cur),balance=income-allOut;
  $("mlabel").textContent=mlabel(m);
  $("hero").innerHTML=`<small>Spent in ${mlabel(m)}</small><div class="big">${fmt(tot)}</div>
   <div>${badge(tot,ptot)} <small>vs ${mlabel(p)} (${fmt(ptot)})</small></div>
   ${M.isNow?`<div style="margin-top:6px"><small>Same days last month: ${fmt(M.prev)}</small> ${badge(M.cur,M.prev)}</div>`:""}
-  <div class="row"><div class="mini"><small>Unnecessary</small><b>${fmt(unT)}</b><small>${tot?Math.round(unT/tot*100):0}% of spend ${punT||unT?badge(unT,punT):""}</small></div><div class="mini"><small>Saved</small><b>${fmt(sv)}</b><small>last month ${fmt(sum(prv.filter(e=>e.cat===SAV)))}</small></div></div>`;
- renderDonut(cs,ps,tot);renderFlow(M,m);renderList(cur);
+  <div class="row"><div class="mini"><small>Unnecessary</small><b>${fmt(unT)}</b><small>${tot?Math.round(unT/tot*100):0}% of spend ${punT||unT?badge(unT,punT):""}</small></div><div class="mini"><small>Saved</small><b>${fmt(sv)}</b><small>last month ${fmt(sum(prv.filter(e=>e.cat===SAV)))}</small></div></div>
+  <div class="row"><div class="mini"><small>Income spent</small><b>${income?fmtPct(allOut/income*100):"0%"}</b></div><div class="mini"><small>Income remaining</small><b>${income?fmtPct(balance/income*100):"0%"}</b></div></div>
+  <div class="row"><div class="mini"><small>Credit Card MB · Outstanding</small><b>${fmt(cardCycleSpend("Credit Card MB",billingCycle(22)))}</b></div><div class="mini"><small>Credit Card SG · Outstanding</small><b>${fmt(cardCycleSpend("Credit Card SG",billingCycle(23)))}</b></div></div>`;
+ renderIncomeForm(m);renderCreditCards();renderDonut(cs,ps,tot);renderIncomeCharts(m,cur);renderFlow(M,m);renderList(cur);
  $("modes").innerHTML=MODES.map(x=>{const a=sum(cs.filter(e=>e.mode===x)),b=sum(ps.filter(e=>e.mode===x));return`<div class="chip"><small>${esc(x)}</small><b>${fmt(a)}</b><br>${badge(a,b)}</div>`}).join("");
 }
 $("prev").onclick=()=>{$("month").value=shiftM($("month").value,-1);showAll=false;render()};
@@ -263,7 +383,7 @@ function jsonpRead(){
 async function refreshCloud(silent=false){
  if(busy)return false;
  if(!silent)setStatus("Syncing…");
- try{const data=await jsonpRead();E=data.entries||[];saveCache();render();setStatus("☁️ Synced · "+new Date().toLocaleTimeString());return true}
+ try{const data=await jsonpRead();E=data.entries||[];SAL=data.salary||[];OI=data.otherIncome||[];CARDS=data.creditCards||[];saveCache();render();setStatus("☁️ Synced · "+new Date().toLocaleTimeString());return true}
  catch(err){setStatus("Sync issue · "+err.message);return false}
 }
 function postForm(action,payload){
@@ -290,6 +410,16 @@ function put(e){return writeAndVerify("add",e,list=>list.some(x=>x.id===e.id))}
 $("f").onsubmit=ev=>{ev.preventDefault();const date=$("date").value,amt=Number($("amt").value);if(!date||!Number.isFinite(amt)||amt<0){alert("Enter a valid date and amount.");return}
  const e={id:newId(),date,amt,cat:$("cat").value,mode:$("mode").value,note:$("note").value.trim(),unn:$("unn").checked,created:new Date().toISOString()};
  $("amt").value="";$("note").value="";$("unn").checked=false;$("month").value=date.slice(0,7);$("amt").focus();put(e)};
+$("incomeForm").onsubmit=async ev=>{ev.preventDefault();const month=$("month").value||today.slice(0,7),salary=Number($("salaryAmt").value||0),otherIncome=Number($("otherIncomeAmt").value||0);if(!Number.isFinite(salary)||salary<0||!Number.isFinite(otherIncome)||otherIncome<0){alert("Enter valid non-negative income amounts.");return}await saveMonthlyIncome(month,salary,otherIncome)};
+$("creditForm").onsubmit=async ev=>{ev.preventDefault();const cards=[{name:"Credit Card MB",limit:Number($("mbLimit").value||0)},{name:"Credit Card SG",limit:Number($("sgLimit").value||0)}];if(cards.some(c=>!Number.isFinite(c.limit)||c.limit<0)){alert("Enter valid non-negative credit limits.");return}await saveCreditCards(cards)};
+async function saveMonthlyIncome(month,salary,otherIncome){
+ while(busy)await new Promise(r=>setTimeout(r,250));busy=true;$("incomeStatus").textContent="Saving monthly income to Google Sheets…";setStatus("Saving income…");
+ try{postForm("setIncome",{month,salary,otherIncome});let ok=false;
+  for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,i===0?1300:1000));try{const data=await jsonpRead();const s=(data.salary||[]).find(x=>x.month===month),o=(data.otherIncome||[]).find(x=>x.month===month);if(Number(s?.amount||0)===salary&&Number(o?.amount||0)===otherIncome){E=data.entries||[];SAL=data.salary||[];OI=data.otherIncome||[];CARDS=data.creditCards||[];saveCache();render();ok=true;break}}catch(_){}}
+  if(ok){$("salaryAmt").value="0";$("otherIncomeAmt").value="0";} $("incomeStatus").textContent=ok?"Income saved and synced for "+mlabel(month):"Could not confirm the income save. Check the connection and Apps Script deployment.";setStatus(ok?"☁️ Income synced · "+new Date().toLocaleTimeString():"Income save not confirmed");
+ }catch(err){$("incomeStatus").textContent="Save failed · "+err.message;setStatus("Income save failed")}
+ finally{busy=false}
+}
 document.addEventListener("click",ev=>{const id=ev.target?.dataset?.d;if(id&&confirm("Delete this entry from Google Sheets?"))writeAndVerify("delete",{id},list=>!list.some(x=>x.id===id))});
 $("exp").onclick=()=>{const csv=[["Date","Category","Paid from","Note","Amount","Unnecessary"],...E.map(e=>[e.date,e.cat,e.mode,e.note||"",e.amt,e.unn?"Yes":"No"])].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");download(csv,"spend-tracker.csv")};
 function download(text,name){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
