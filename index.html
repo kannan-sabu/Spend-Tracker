@@ -163,6 +163,16 @@ svg.donut{width:100%;height:auto;max-width:280px;display:block;margin:0 auto}
 @media(max-width:520px){.trendChart{min-height:190px}.lg{flex-wrap:wrap;row-gap:6px}}
 
 </style>
+
+<meta name="theme-color" content="#141514">
+<meta name="description" content="Personal Spend Tracker with monthly expenses, income and credit card tracking.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spend Tracker">
+
 </head>
 <body>
 <main>
@@ -171,7 +181,7 @@ svg.donut{width:100%;height:auto;max-width:280px;display:block;margin:0 auto}
     <details class="menu"><summary aria-label="More options">⋯</summary>
       <div class="mbox">
         <button id="imp">Import CSV</button><button id="tpl">Download template</button><button id="exp">Export CSV</button>
-        <button id="settings">Sheet connection</button><button id="lock">Lock now</button><button id="chg">Change / remove PIN</button>
+        <button id="settings">Sheet connection</button><button id="installApp" type="button">Install app</button><button id="lock">Lock now</button><button id="chg">Change / remove PIN</button>
       </div>
     </details>
     <input type="file" id="impf" accept=".csv,text/csv" hidden>
@@ -680,6 +690,51 @@ async function start(){
 }
 if(matchMedia("(min-width:960px)").matches)document.querySelector("details.fl").open=true;
 start();
+</script>
+<script>
+
+// PWA install support. The app continues to use the existing Google Apps Script API.
+let deferredInstallPrompt = null;
+const installButton = document.getElementById("installApp");
+const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+
+if (isStandalone()) {
+  installButton.style.display = "none";
+}
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installButton.style.display = "";
+});
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  installButton.style.display = "none";
+  setStatus("Spend Tracker installed");
+});
+installButton.addEventListener("click", async () => {
+  if (isStandalone()) {
+    installButton.style.display = "none";
+    return;
+  }
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    return;
+  }
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  alert(isIOS
+    ? 'To install: tap the Share button in Safari, then choose “Add to Home Screen”.'
+    : 'To install, open your tracker in Chrome or Edge and choose “Install app” or “Add to Home screen” from the browser menu.');
+});
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js", {scope: "./"})
+      .then(() => console.info("Spend Tracker PWA service worker registered"))
+      .catch(error => console.warn("PWA service worker registration failed:", error));
+  });
+}
+
 </script>
 </body>
 </html>
