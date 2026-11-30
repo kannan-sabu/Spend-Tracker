@@ -93,6 +93,8 @@ svg.donut{width:280px;height:280px}
 .miniSlice{transition:opacity .14s,stroke-width .14s;cursor:pointer}.miniPie:has(.miniSlice:hover) .miniSlice:not(:hover){opacity:.28}.miniSlice:hover,.miniSlice.on{stroke-width:34;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}.miniSlice.off,.pir.off{opacity:.28}.pir.on{background:var(--acs);border-radius:7px}.sl{transition:opacity .15s,stroke-width .15s;cursor:pointer}.sl.on{stroke-width:38}.sl.off{opacity:.28}
 .lr{transition:opacity .15s,background .15s;border-radius:8px;padding-left:6px;padding-right:6px;cursor:default}.lr.on{background:var(--acs)}.lr.off{opacity:.45}
 #tip{position:fixed;display:none;z-index:60;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 11px;box-shadow:0 6px 20px rgba(0,0,0,.28);pointer-events:none;font-size:13px;line-height:1.5}
+
+.billTableWrap{overflow-x:auto;margin-top:12px}table.billTable{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}table.billTable th,table.billTable td{padding:9px 8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:middle}table.billTable th{color:var(--mut);font-weight:600;white-space:nowrap}table.billTable input{width:120px;max-width:100%;padding:7px 8px}table.billTable input[type=date]{width:145px}table.billTable button{padding:7px 10px;font-size:12px}.billStatus{font-weight:700}.billStatus.paid{color:var(--good)}.billStatus.partial{color:#b7791f}.billStatus.unpaid{color:var(--bad)}
 </style>
 </head>
 <body>
@@ -155,11 +157,15 @@ svg.donut{width:280px;height:280px}
       <button class="p w" type="submit">Save credit limits</button>
     </form>
     <div class="chips" id="creditSummary" style="margin-top:12px"></div>
-    <p class="mut status" id="creditStatus">Only enter each card's total credit limit. Outstanding is calculated from matching expense entries.</p>
+    <p class="mut status" id="creditStatus">Limits are stored in Google Sheets. Monthly bill totals are automatically calculated after each billing cycle closes.</p>
     <div class="piepair" style="margin-top:14px">
       <section><h2 class="subhead">Credit Card MB · Cycle usage</h2><div id="mbCardPie"></div><div class="pielegend" id="mbCardLegend"></div></section>
       <section><h2 class="subhead">Credit Card SG · Cycle usage</h2><div id="sgCardPie"></div><div class="pielegend" id="sgCardLegend"></div></section>
     </div>
+    <h2 style="margin-top:20px">Monthly Credit Card Bills &amp; Payments</h2>
+    <p class="mut status">Bill amounts are calculated from recorded card expenses after the cycle closes. Enter payments here when you pay the card bill.</p>
+    <div id="billHistory" class="billTableWrap"><p class="mut">Loading bill history…</p></div>
+    <p class="mut status" id="billStatus" aria-live="polite"></p>
   </div>
 
   <div class="card" id="incomeCard">
@@ -193,12 +199,12 @@ svg.donut{width:280px;height:280px}
 
 <script>
 "use strict";
-const CATS=["Mobile Recharge","Daily Expenses","Subscriptions/Monthly","Daily Food Expenses","Room Rent","Petrol","Travel","Grocery","EB (Electricity)","Home","Monthly Savings","Other Expenses","Company Expenses"];
+const CATS=["Mobile Recharge","Daily Expenses","Subscriptions/Monthly","Daily Food Expenses","Room Rent","Petrol","Travel","Grocery","EB (Electricity)","Monthly Savings","Other Expenses","Company Expenses"];
 const COL=["#3b82f6","#f59e0b","#8b5cf6","#ef4444","#0f9d7a","#f97316","#06b6d4","#84cc16","#eab308","#64748b","#ec4899","#a855f7"];
 const colOf=c=>COL[Math.max(0,CATS.indexOf(c))];
 const MODES=["Bank / UPI","Cash","Credit Card MB","Credit Card SG"];
 const SAV="Monthly Savings", DATA_KEY="spend_v2_cache", URL_KEY="spend_v2_url", API_KEY="spend_v2_api", PIN_KEY="spend_pin_v1";
-let E=[], SAL=[], OI=[], CARDS=[], busy=false, lockMode="enter", tempPin="", view="all", showAll=false, incomeFormMonth="";
+let E=[], SAL=[], OI=[], CARDS=[], CARDBILLS=[], busy=false, paymentEditing=false, lockMode="enter", tempPin="", view="all", showAll=false, incomeFormMonth="";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
@@ -299,7 +305,39 @@ function billingCycle(anchorDay,now=new Date()){
  const start=new Date(y,m,anchorDay),end=new Date(y,m+1,anchorDay-1);
  return {start:isoLocal(start),end:isoLocal(end)};
 }
+// Returns the card cycle whose closing date falls in the selected dashboard month.
+function billingCycleForMonth(anchorDay,month){
+ const [y,mo]=month.split('-').map(Number);
+ const end=new Date(y,mo-1,anchorDay-1);
+ const start=new Date(y,mo-2,anchorDay);
+ return {start:isoLocal(start),end:isoLocal(end)};
+}
 function cardCycleSpend(name,cycle){return sum(E.filter(e=>e.mode===name&&String(e.date)>=cycle.start&&String(e.date)<=cycle.end))}
+// Return the selected month's bill and payment details.
+// A fully paid bill must still show the amount paid, not a zero outstanding value.
+function monthlyCardSummary(name,anchorDay,month){
+ const cycle=billingCycleForMonth(anchorDay,month);
+ const bill=CARDBILLS.find(b=>b.cardName===name&&b.billingMonth===month&&b.cycleStart===cycle.start);
+ if(bill){
+  const billAmount=Number(bill.billAmount)||0;
+  const paidAmount=Number(bill.amountPaid)||0;
+  return {billAmount,paidAmount,remaining:Math.max(0,billAmount-paidAmount),status:paidAmount>=billAmount&&billAmount>0?"Paid":paidAmount>0?"Partial":"Unpaid",finalized:true};
+ }
+ const cycleSpend=cardCycleSpend(name,cycle);
+ return {billAmount:cycleSpend,paidAmount:0,remaining:cycleSpend,status:"Unpaid",finalized:false};
+}
+function monthlyCardOutstanding(name,anchorDay,month){
+ return monthlyCardSummary(name,anchorDay,month).remaining;
+}
+function monthlyCardTile(name,anchorDay,month){
+ const summary=monthlyCardSummary(name,anchorDay,month);
+ const label=summary.paidAmount>0?"Paid":"Outstanding";
+ const main=summary.paidAmount>0?summary.paidAmount:summary.remaining;
+ const detail=summary.paidAmount>0
+  ? `Bill ${fmt(summary.billAmount)} · Remaining ${fmt(summary.remaining)}`
+  : (summary.finalized?"Monthly bill":"Billing-cycle spend");
+ return `<div class="mini"><small>${esc(name)} · ${label} · ${mlabel(month)}</small><b>${fmt(main)}</b><small>${detail}</small></div>`;
+}
 function renderCardPie(name,cycle,limit,spent,target,legend){
  const remaining=Math.max(0,limit-spent),over=Math.max(0,spent-limit);
  let items;
@@ -323,11 +361,18 @@ function renderCreditCards(){
 async function saveCreditCards(cards){
  while(busy)await new Promise(r=>setTimeout(r,250));busy=true;$("creditStatus").textContent="Saving credit limits to Google Sheets…";setStatus("Saving credit limits…");
  try{postForm("setCreditCards",{cards});let ok=false;
-  for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,i===0?1300:1000));try{const data=await jsonpRead();const got=data.creditCards||[];if(cards.every(c=>{const x=got.find(v=>v.name===c.name);return x&&Number(x.limit)===c.limit})){E=data.entries||[];SAL=data.salary||[];OI=data.otherIncome||[];CARDS=got;saveCache();$("mbLimit").value="0";$("sgLimit").value="0";render();$("mbLimit").value="0";$("sgLimit").value="0";ok=true;break}}catch(_){}}
+  for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,i===0?1300:1000));try{const data=await jsonpRead();const got=data.creditCards||[];if(cards.every(c=>{const x=got.find(v=>v.name===c.name);return x&&Number(x.limit)===c.limit})){E=data.entries||[];SAL=data.salary||[];OI=data.otherIncome||[];CARDS=got;CARDBILLS=data.creditCardBills||[];saveCache();$("mbLimit").value="0";$("sgLimit").value="0";render();$("mbLimit").value="0";$("sgLimit").value="0";ok=true;break}}catch(_){}}
   $("creditStatus").textContent=ok?"Credit limits saved and synced. Outstanding amounts are calculated from expense entries.":"Could not confirm save. Check the connection and Apps Script deployment.";setStatus(ok?"☁️ Credit limits synced · "+new Date().toLocaleTimeString():"Credit limit save not confirmed");
  }catch(err){$("creditStatus").textContent="Save failed · "+err.message;setStatus("Credit limit save failed")}finally{busy=false}
 }
 
+function renderCardBillHistory(){
+ const host=$("billHistory");
+ if(!host)return;
+ if(!CARDBILLS.length){host.innerHTML='<p class="mut">No completed billing cycles yet. A bill record will be created automatically after the first cycle closes.</p>';return}
+ const rows=[...CARDBILLS].sort((a,b)=>String(b.cycleEnd).localeCompare(String(a.cycleEnd))||String(a.cardName).localeCompare(String(b.cardName)));
+ host.innerHTML=`<table class="billTable"><thead><tr><th>Card</th><th>Billing period</th><th>Calculated bill</th><th>Amount paid (₹)</th><th>Payment date</th><th>Status</th><th></th></tr></thead><tbody>${rows.map((b)=>{const paid=Number(b.amountPaid)||0,amount=Number(b.billAmount)||0;const status=paid>=amount&&amount>0?'Paid':paid>0?'Partial':'Unpaid';const cls=status.toLowerCase();return `<tr data-card="${esc(b.cardName)}" data-start="${esc(b.cycleStart)}"><td>${esc(b.cardName)}</td><td>${esc(b.cycleStart)} – ${esc(b.cycleEnd)}</td><td><b>${fmt(amount)}</b></td><td><input class="bill-paid" aria-label="Amount paid for ${esc(b.cardName)} ${esc(b.billingMonth)}" type="number" min="0" max="${amount}" step="0.01" value="${paid}"></td><td><input class="bill-date" aria-label="Payment date for ${esc(b.cardName)} ${esc(b.billingMonth)}" type="date" value="${esc(b.paymentDate||'')}"></td><td><span class="billStatus ${cls}">${status}</span></td><td><button class="p saveBillPayment" type="button">Save</button></td></tr>`}).join('')}</tbody></table>`;
+}
 function renderFlow(M,m){
  $("lgc").textContent=mlabel(m);$("lgp").textContent=mlabel(M.p);
  const v=pct(M.cur,M.prev),when=M.isNow?`By day ${M.d}`:"Over the full month";
@@ -354,8 +399,8 @@ function render(){
   ${M.isNow?`<div style="margin-top:6px"><small>Same days last month: ${fmt(M.prev)}</small> ${badge(M.cur,M.prev)}</div>`:""}
   <div class="row"><div class="mini"><small>Unnecessary</small><b>${fmt(unT)}</b><small>${tot?Math.round(unT/tot*100):0}% of spend ${punT||unT?badge(unT,punT):""}</small></div><div class="mini"><small>Saved</small><b>${fmt(sv)}</b><small>last month ${fmt(sum(prv.filter(e=>e.cat===SAV)))}</small></div></div>
   <div class="row"><div class="mini"><small>Income spent</small><b>${income?fmtPct(allOut/income*100):"0%"}</b></div><div class="mini"><small>Income remaining</small><b>${income?fmtPct(balance/income*100):"0%"}</b></div></div>
-  <div class="row"><div class="mini"><small>Credit Card MB · Outstanding</small><b>${fmt(cardCycleSpend("Credit Card MB",billingCycle(22)))}</b></div><div class="mini"><small>Credit Card SG · Outstanding</small><b>${fmt(cardCycleSpend("Credit Card SG",billingCycle(23)))}</b></div></div>`;
- renderIncomeForm(m);renderCreditCards();renderDonut(cs,ps,tot);renderIncomeCharts(m,cur);renderFlow(M,m);renderList(cur);
+  <div class="row">${monthlyCardTile("Credit Card MB",22,m)}${monthlyCardTile("Credit Card SG",23,m)}</div>`;
+ renderIncomeForm(m);renderCreditCards();renderCardBillHistory();renderDonut(cs,ps,tot);renderIncomeCharts(m,cur);renderFlow(M,m);renderList(cur);
  $("modes").innerHTML=MODES.map(x=>{const a=sum(cs.filter(e=>e.mode===x)),b=sum(ps.filter(e=>e.mode===x));return`<div class="chip"><small>${esc(x)}</small><b>${fmt(a)}</b><br>${badge(a,b)}</div>`}).join("");
 }
 $("prev").onclick=()=>{$("month").value=shiftM($("month").value,-1);showAll=false;render()};
@@ -381,9 +426,10 @@ function jsonpRead(){
  });
 }
 async function refreshCloud(silent=false){
- if(busy)return false;
+ // Do not replace the payment table while the user is editing a bill amount/date.
+ if(busy||paymentEditing)return false;
  if(!silent)setStatus("Syncing…");
- try{const data=await jsonpRead();E=data.entries||[];SAL=data.salary||[];OI=data.otherIncome||[];CARDS=data.creditCards||[];saveCache();render();setStatus("☁️ Synced · "+new Date().toLocaleTimeString());return true}
+ try{const data=await jsonpRead();E=data.entries||[];SAL=data.salary||[];OI=data.otherIncome||[];CARDS=data.creditCards||[];CARDBILLS=data.creditCardBills||[];saveCache();render();setStatus("☁️ Synced · "+new Date().toLocaleTimeString());return true}
  catch(err){setStatus("Sync issue · "+err.message);return false}
 }
 function postForm(action,payload){
@@ -399,7 +445,7 @@ async function writeAndVerify(action,payload,verify){
   let confirmed=false;
   for(let i=0;i<8;i++){
    await new Promise(r=>setTimeout(r,i===0?1300:1100));
-   try{const data=await jsonpRead();const list=data.entries||[];if(verify(list)){E=list;saveCache();render();confirmed=true;break}}catch(_){}
+   try{const data=await jsonpRead();const list=data.entries||[];if(verify(list)){E=list;SAL=data.salary||[];OI=data.otherIncome||[];CARDS=data.creditCards||[];CARDBILLS=data.creditCardBills||[];saveCache();render();confirmed=true;break}}catch(_){}
   }
   setStatus(confirmed?"☁️ Saved and synced · "+new Date().toLocaleTimeString():"Could not confirm save. Check connection, API key and Apps Script deployment; refresh before retrying.");
  }catch(err){setStatus("Save failed · "+err.message)}
@@ -415,10 +461,65 @@ $("creditForm").onsubmit=async ev=>{ev.preventDefault();const cards=[{name:"Cred
 async function saveMonthlyIncome(month,salary,otherIncome){
  while(busy)await new Promise(r=>setTimeout(r,250));busy=true;$("incomeStatus").textContent="Saving monthly income to Google Sheets…";setStatus("Saving income…");
  try{postForm("setIncome",{month,salary,otherIncome});let ok=false;
-  for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,i===0?1300:1000));try{const data=await jsonpRead();const s=(data.salary||[]).find(x=>x.month===month),o=(data.otherIncome||[]).find(x=>x.month===month);if(Number(s?.amount||0)===salary&&Number(o?.amount||0)===otherIncome){E=data.entries||[];SAL=data.salary||[];OI=data.otherIncome||[];CARDS=data.creditCards||[];saveCache();render();ok=true;break}}catch(_){}}
+  for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,i===0?1300:1000));try{const data=await jsonpRead();const s=(data.salary||[]).find(x=>x.month===month),o=(data.otherIncome||[]).find(x=>x.month===month);if(Number(s?.amount||0)===salary&&Number(o?.amount||0)===otherIncome){E=data.entries||[];SAL=data.salary||[];OI=data.otherIncome||[];CARDS=data.creditCards||[];CARDBILLS=data.creditCardBills||[];saveCache();render();ok=true;break}}catch(_){}}
   if(ok){$("salaryAmt").value="0";$("otherIncomeAmt").value="0";} $("incomeStatus").textContent=ok?"Income saved and synced for "+mlabel(month):"Could not confirm the income save. Check the connection and Apps Script deployment.";setStatus(ok?"☁️ Income synced · "+new Date().toLocaleTimeString():"Income save not confirmed");
  }catch(err){$("incomeStatus").textContent="Save failed · "+err.message;setStatus("Income save failed")}
  finally{busy=false}
+}
+// Pause automatic sync as soon as a payment amount/date field is selected.
+// This prevents the 15-second refresh or tab-focus refresh from rebuilding the
+// bill table and discarding an in-progress edit.
+document.addEventListener("focusin",ev=>{
+ if(ev.target.matches(".bill-paid,.bill-date")){
+  paymentEditing=true;
+  $("billStatus").textContent="Payment edit in progress — automatic sync is paused. Click Save to update Google Sheets.";
+ }
+});
+document.addEventListener("input",ev=>{
+ if(ev.target.matches(".bill-paid,.bill-date"))paymentEditing=true;
+});
+document.addEventListener("keydown",ev=>{
+ if(ev.key==="Escape"&&paymentEditing&&!busy){
+  paymentEditing=false;
+  refreshCloud(true); // Discard the unsaved local edit and reload the saved sheet values.
+ }
+});
+document.addEventListener("click",async ev=>{
+ const button=ev.target.closest(".saveBillPayment");
+ if(!button||button.disabled)return;
+ const row=button.closest("tr");
+ const amountPaid=Number(row.querySelector(".bill-paid").value||0);
+ const paymentDate=row.querySelector(".bill-date").value;
+ if(!Number.isFinite(amountPaid)||amountPaid<0){alert("Enter a valid non-negative payment amount.");return}
+ if(amountPaid>0&&!paymentDate){alert("Select the payment date.");return}
+ button.disabled=true;
+ try{await saveCardBillPayment({cardName:row.dataset.card,cycleStart:row.dataset.start,amountPaid,paymentDate});}
+ finally{if(button.isConnected)button.disabled=false;}
+});
+async function saveCardBillPayment(payload){
+ while(busy)await new Promise(r=>setTimeout(r,250));busy=true;$("billStatus").textContent="Saving payment record to Google Sheets…";setStatus("Saving card payment…");
+ let ok=false;
+ try{
+  postForm("setCardBillPayment",payload);
+  for(let i=0;i<10;i++){
+   await new Promise(r=>setTimeout(r,i===0?1500:1200));
+   try{
+    const data=await jsonpRead();
+    const bills=data.creditCardBills||[];
+    const saved=bills.find(x=>x.cardName===payload.cardName&&x.cycleStart===payload.cycleStart);
+    if(saved&&Number(saved.amountPaid||0)===payload.amountPaid&&(saved.paymentDate||"")===payload.paymentDate){
+     E=data.entries||[];SAL=data.salary||[];OI=data.otherIncome||[];CARDS=data.creditCards||[];CARDBILLS=bills;
+     saveCache();paymentEditing=false;render();ok=true;break;
+    }
+   }catch(_){}
+  }
+  $("billStatus").textContent=ok?"Payment record saved and synced.":"Payment save not confirmed. Your entered values are retained; click Save to retry or press Escape to reload the saved values.";
+  setStatus(ok?"☁️ Card payment synced · "+new Date().toLocaleTimeString():"Payment sync pending · retry Save");
+ }catch(err){
+  $("billStatus").textContent="Save failed · "+err.message+". Your entered values are retained; click Save to retry.";
+  setStatus("Card payment save failed");
+ }finally{busy=false;}
+ return ok;
 }
 document.addEventListener("click",ev=>{const id=ev.target?.dataset?.d;if(id&&confirm("Delete this entry from Google Sheets?"))writeAndVerify("delete",{id},list=>!list.some(x=>x.id===id))});
 $("exp").onclick=()=>{const csv=[["Date","Category","Paid from","Note","Amount","Unnecessary"],...E.map(e=>[e.date,e.cat,e.mode,e.note||"",e.amt,e.unn?"Yes":"No"])].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");download(csv,"spend-tracker.csv")};
@@ -463,9 +564,9 @@ async function start(){
  render();
  if(!config().url||!config().key){showConfig();setStatus("Setup required · connect Google Sheets")}
  else await refreshCloud();
- setInterval(()=>{if(document.visibilityState==="visible"&&!busy&&config().url)refreshCloud(true)},15000);
- document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&config().url)refreshCloud(true)});
- window.addEventListener("focus",()=>{if(config().url)refreshCloud(true)});
+ setInterval(()=>{if(document.visibilityState==="visible"&&!busy&&!paymentEditing&&config().url)refreshCloud(true)},15000);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!paymentEditing&&config().url)refreshCloud(true)});
+ window.addEventListener("focus",()=>{if(!paymentEditing&&config().url)refreshCloud(true)});
  showLock(getPin()?"enter":"set");
 }
 if(matchMedia("(min-width:960px)").matches)document.querySelector("details.fl").open=true;
