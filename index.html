@@ -33,8 +33,21 @@ button.g{background:transparent;color:var(--mut);padding:4px 9px}
 .pl{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
 .pu{background:rgba(220,60,50,.14);color:var(--bad)}.pd{background:rgba(30,150,70,.16);color:var(--good)}.pf{background:var(--bd);color:var(--mut)}
 .hero .pu,.hero .pd,.hero .pf{background:rgba(255,255,255,.92);color:#222}
-.donutwrap{display:flex;flex-direction:column;align-items:center;gap:12px}
-svg.donut{width:210px;height:210px}
+
+.donutColumn{min-width:0;flex:0 0 38%;max-width:420px}
+.categoryBars{margin-top:10px;padding-top:10px;border-top:1px solid var(--bd);min-width:0;width:100%}
+.categoryBars h3{font-size:12px;color:var(--mut);font-weight:600;margin:0 0 12px}
+.catBarRow{display:grid;grid-template-columns:minmax(78px,112px) minmax(30px,1fr) auto;align-items:center;gap:7px;margin:6px 0;font-size:10.5px;min-width:0}
+.catBarName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.catBarTrack{height:8px;background:var(--bd);border-radius:99px;overflow:hidden;min-width:0}
+.catBarFill{height:100%;border-radius:99px;transition:width .2s,opacity .15s;min-width:2px}
+.catBarValue{font-weight:650;white-space:nowrap;text-align:right;font-size:10.5px}
+.catBarRow.on{background:var(--acs);border-radius:8px;padding:3px 4px;margin-left:-4px;margin-right:-4px}
+.catBarRow.off{opacity:.38}
+@media(max-width:480px){.donutColumn{width:100%;max-width:none;flex:auto}.catBarRow{grid-template-columns:minmax(82px,112px) minmax(35px,1fr) auto;gap:7px}.catBarValue{font-size:11px}}
+
+.donutwrap{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}
+svg.donut{width:210px;height:210px;max-width:100%}
 .lgd{width:100%;display:flex;flex-direction:column}
 .lr{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--bd)}.lr:last-child{border:0}
 .dot{width:11px;height:11px;border-radius:50%;flex:none}
@@ -83,9 +96,13 @@ main>*{margin:0;min-width:0}
 #list{columns:2;column-gap:40px}.it{break-inside:avoid}
 h1{font-size:24px}.big{font-size:46px}
 .hero .row{max-width:none}
-.donutwrap{flex-direction:row;align-items:center;gap:36px}
-svg.donut{width:280px;height:280px}
-.lgd{columns:2;column-gap:32px}.lr{break-inside:avoid}
+.donutwrap{flex-direction:row;align-items:flex-start;gap:14px}
+.donutColumn{flex:0 0 36%;max-width:420px}
+svg.donut{width:100%;height:auto;max-width:280px;display:block;margin:0 auto}
+.lgd{flex:1;min-width:0;columns:1;column-gap:18px}.lr{break-inside:avoid}
+.categoryBars{margin-top:28px;padding-top:18px}
+.catBarRow{grid-template-columns:minmax(72px,105px) minmax(24px,1fr) auto;gap:6px;margin:5px 0;font-size:10px}
+.catBarValue{font-size:10px}
 .chips{grid-template-columns:repeat(4,minmax(0,1fr))}.chip{min-width:0;overflow-wrap:anywhere}#modes{grid-template-columns:repeat(4,minmax(0,1fr))}#mode{width:100%;min-width:0}
 .mnav{justify-content:flex-start}
 }
@@ -131,7 +148,7 @@ svg.donut{width:280px;height:280px}
     <div id="flowsum" style="margin-top:8px"></div>
     <div class="lg"><span><i class="sw" style="background:var(--ac)"></i><span id="lgc"></span></span><span><i class="sw" style="background:var(--mut)"></i><span id="lgp"></span></span></div>
     <div id="flow"></div></details></div>
-  <div class="card" id="categoryCard"><h2>Where your money went</h2><div class="donutwrap"><div id="donut"></div><div class="lgd" id="legend"></div></div></div>
+  <div class="card" id="categoryCard"><h2>Where your money went</h2><div class="donutwrap"><div class="donutColumn"><div id="donut"></div><div class="categoryBars"><h3>Category spending comparison</h3><div id="categoryBarChart"></div></div></div><div class="lgd" id="legend"></div></div></div>
 
   <div class="card" id="paidFrom"><h2>Paid from</h2><div class="chips" id="modes"></div></div>
 
@@ -199,7 +216,7 @@ svg.donut{width:280px;height:280px}
 
 <script>
 "use strict";
-const CATS=["Mobile Recharge","Daily Expenses","Subscriptions/Monthly","Daily Food Expenses","Room Rent","Home","Petrol","Travel","Grocery","EB (Electricity)","Monthly Savings","Other Expenses","Company Expenses"];
+const CATS=["Mobile Recharge","Daily Expenses","Subscriptions/Monthly","Daily Food Expenses","Room Rent","Petrol","Travel","Grocery","EB (Electricity)","Monthly Savings","Other Expenses","Company Expenses"];
 const COL=["#3b82f6","#f59e0b","#8b5cf6","#ef4444","#0f9d7a","#f97316","#06b6d4","#84cc16","#eab308","#64748b","#ec4899","#a855f7"];
 const colOf=c=>COL[Math.max(0,CATS.indexOf(c))];
 const MODES=["Bank / UPI","Cash","Credit Card MB","Credit Card SG"];
@@ -235,11 +252,13 @@ let PIE=[],PT=0;
 function renderDonut(cs,ps,tot){
  const rs=CATS.filter(c=>c!==SAV).map(c=>({c,a:sum(cs.filter(e=>e.cat===c)),b:sum(ps.filter(e=>e.cat===c))})).filter(r=>r.a>0).sort((x,y)=>y.a-x.a);
  PIE=rs;PT=tot;hideTip();
- if(!rs.length){$("donut").innerHTML='<p class="mut" style="margin:30px 0">No spends yet this month.</p>';$("legend").innerHTML="";return}
+ if(!rs.length){$("donut").innerHTML='<p class="mut" style="margin:30px 0">No spends yet this month.</p>';$("legend").innerHTML="";$("categoryBarChart").innerHTML='<p class="mut">No category data for this month.</p>';return}
  const R=78,C=2*Math.PI*R;let off=0;
  const arcs=rs.map((r,k)=>{const len=r.a/tot*C,d=Math.max(len-1.5,0.5),s=`<circle class="sl" data-i="${k}" cx="105" cy="105" r="${R}" fill="none" stroke="${colOf(r.c)}" stroke-width="30" stroke-dasharray="${d} ${C-d}" stroke-dashoffset="${-off}" transform="rotate(-90 105 105)"></circle>`;off+=len;return s}).join("");
  $("donut").innerHTML=`<svg class="donut" viewBox="0 0 210 210" role="img" aria-label="Spend by category"><circle cx="105" cy="105" r="${R}" fill="none" stroke="var(--bd)" stroke-width="30"/>${arcs}<text id="ct1" x="105" y="98" text-anchor="middle" font-size="12" fill="var(--mut)"></text><text id="ct2" x="105" y="122" text-anchor="middle" font-size="22" font-weight="700" fill="var(--tx)"></text><text id="ct3" x="105" y="140" text-anchor="middle" font-size="11" fill="var(--mut)"></text></svg>`;
  $("legend").innerHTML=rs.map((r,k)=>`<div class="lr" data-i="${k}"><i class="dot" style="background:${colOf(r.c)}"></i><div class="nm">${esc(r.c)}<small>${Math.round(r.a/tot*100)}% of spend · last month ${fmt(r.b)}</small></div><div class="am">${fmt(r.a)}<br>${badge(r.a,r.b)}</div></div>`).join("");
+ const maxVal=Math.max(...rs.map(r=>r.a),1);
+ $("categoryBarChart").innerHTML=rs.map((r,k)=>`<div class="catBarRow" data-i="${k}" title="${esc(r.c)}: ${fmt(r.a)} (${Math.round(r.a/tot*100)}%)"><span class="catBarName">${esc(r.c)}</span><div class="catBarTrack"><div class="catBarFill" style="width:${Math.max(1,r.a/maxVal*100)}%;background:${colOf(r.c)}"></div></div><span class="catBarValue">${fmt(r.a)} · ${Math.round(r.a/tot*100)}%</span></div>`).join("");
  hl(-1);
 }
 function hl(i){
@@ -261,6 +280,8 @@ $("donut").addEventListener("mouseleave",()=>{hl(-1);hideTip()});
 $("donut").addEventListener("click",ev=>{const i=idxOf(ev.target);hl(i);if(i<0)hideTip()});
 $("legend").addEventListener("mouseover",ev=>hl(idxOf(ev.target)));
 $("legend").addEventListener("mouseleave",()=>hl(-1));
+$("categoryBarChart").addEventListener("mouseover",ev=>hl(idxOf(ev.target)));
+$("categoryBarChart").addEventListener("mouseleave",()=>hl(-1));
 function drawMiniPie(targetId,legendId,items,total,centerTop,centerBottom,pctBase=total,baseLabel="of income"){
  const target=$(targetId),legend=$(legendId);const vals=items.filter(x=>x.value>0);const colors=["#0f8f6f","#f59e0b","#3b82f6","#8b5cf6","#ef4444"];
  if(!total||!vals.length){target.innerHTML='<p class="mut" style="text-align:center;margin:22px 0">No data yet</p>';legend.innerHTML="";return}
