@@ -465,7 +465,7 @@ function renderFlow(M,m){
  const change=previous.cumulative[day]?(comparison/previous.cumulative[day])*100:null;
  const when=current.month===today.slice(0,7)?`By day ${day}`:"Through the selected month";
  $("flowsum").innerHTML=`${when}: <b>${fmt(current.cumulative[day])}</b> vs ${fmt(previous.cumulative[day])} in ${esc(previous.label)} ${change===null?"":badge(current.cumulative[day],previous.cumulative[day])}`;
- $("lgc").parentElement.parentElement.innerHTML=series.map(s=>`<span><i class="sw" style="background:${s.color}"></i>${esc(s.label)}</span>`).join("");
+ document.querySelector("#trendCard .lg").innerHTML=series.map(s=>`<span><i class="sw" style="background:${s.color}"></i>${esc(s.label)}</span>`).join("");
 
  const W=640,H=250,L=58,R=16,T=16,B=30,maxDay=31;
  const maxValue=Math.max(1,...series.map(s=>s.total));
