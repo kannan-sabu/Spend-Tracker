@@ -112,6 +112,47 @@ svg.donut{width:100%;height:auto;max-width:280px;display:block;margin:0 auto}
 #tip{position:fixed;display:none;z-index:60;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 11px;box-shadow:0 6px 20px rgba(0,0,0,.28);pointer-events:none;font-size:13px;line-height:1.5}
 
 .billTableWrap{overflow-x:auto;margin-top:12px}table.billTable{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}table.billTable th,table.billTable td{padding:9px 8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:middle}table.billTable th{color:var(--mut);font-weight:600;white-space:nowrap}table.billTable input{width:120px;max-width:100%;padding:7px 8px}table.billTable input[type=date]{width:145px}table.billTable button{padding:7px 10px;font-size:12px}.billStatus{font-weight:700}.billStatus.paid{color:var(--good)}.billStatus.partial{color:#b7791f}.billStatus.unpaid{color:var(--bad)}
+
+/* Mobile/tablet chart alignment: center the pie above the bar chart.
+   Desktop (960px and wider) keeps its existing two-column layout. */
+@media(max-width:959px){
+  .donutwrap{
+    flex-direction:column;
+    align-items:center;
+    gap:16px;
+    width:100%;
+  }
+  .donutColumn{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    flex:0 0 auto;
+    width:100%;
+    max-width:420px;
+    margin-inline:auto;
+  }
+  #donut{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    width:100%;
+  }
+  svg.donut{
+    display:block;
+    width:min(100%, 360px);
+    height:auto;
+    margin-inline:auto;
+  }
+  .categoryBars{
+    align-self:stretch;
+    width:100%;
+  }
+}
+@media(max-width:480px){
+  .donutColumn{max-width:100%}
+  svg.donut{width:min(100%, 340px)}
+}
+
 </style>
 </head>
 <body>
