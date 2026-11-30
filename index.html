@@ -153,6 +153,15 @@ svg.donut{width:100%;height:auto;max-width:280px;display:block;margin:0 auto}
   svg.donut{width:min(100%, 340px)}
 }
 
+
+/* Daily trend hover/focus emphasis */
+.trendChart{overflow:visible}
+.trendPoint{cursor:crosshair;transition:r .12s,stroke-width .12s,filter .12s;pointer-events:all}
+.trendPoint:hover,.trendPoint:focus{r:7;stroke-width:2.8;filter:drop-shadow(0 0 4px currentColor);outline:none}
+.trendPoint:focus{stroke:var(--tx)}
+.trendPoint:hover{paint-order:stroke fill}
+@media(max-width:520px){.trendChart{min-height:190px}.lg{flex-wrap:wrap;row-gap:6px}}
+
 </style>
 </head>
 <body>
@@ -436,15 +445,53 @@ function renderCardBillHistory(){
  host.innerHTML=`<table class="billTable"><thead><tr><th>Card</th><th>Billing period</th><th>Calculated bill</th><th>Amount paid (₹)</th><th>Payment date</th><th>Status</th><th></th></tr></thead><tbody>${rows.map((b)=>{const paid=Number(b.amountPaid)||0,amount=Number(b.billAmount)||0;const status=paid>=amount&&amount>0?'Paid':paid>0?'Partial':'Unpaid';const cls=status.toLowerCase();return `<tr data-card="${esc(b.cardName)}" data-start="${esc(b.cycleStart)}"><td>${esc(b.cardName)}</td><td>${esc(b.cycleStart)} – ${esc(b.cycleEnd)}</td><td><b>${fmt(amount)}</b></td><td><input class="bill-paid" aria-label="Amount paid for ${esc(b.cardName)} ${esc(b.billingMonth)}" type="number" min="0" max="${amount}" step="0.01" value="${paid}"></td><td><input class="bill-date" aria-label="Payment date for ${esc(b.cardName)} ${esc(b.billingMonth)}" type="date" value="${esc(b.paymentDate||'')}"></td><td><span class="billStatus ${cls}">${status}</span></td><td><button class="p saveBillPayment" type="button">Save</button></td></tr>`}).join('')}</tbody></table>`;
 }
 function renderFlow(M,m){
- $("lgc").textContent=mlabel(m);$("lgp").textContent=mlabel(M.p);
- const v=pct(M.cur,M.prev),when=M.isNow?`By day ${M.d}`:"Over the full month";
- $("flowsum").innerHTML=M.prev||M.cur?`${when} you spent <b>${fmt(M.cur)}</b> vs <b>${fmt(M.prev)}</b> at the same point last month ${v===null?"":badge(M.cur,M.prev)}`:'<span class="mut">No spends yet.</span>';
- const W=640,H=220,L=48,R=16,T=12,B=26,N=Math.max(M.n,M.pn),last=M.isNow?M.d:M.n,Y=Math.max(M.cc[last],M.pc[M.pn],1);
- const X=i=>L+(i-1)/((N-1)||1)*(W-L-R),Yf=u=>H-B-u/Y*(H-T-B);
- const path=(a,end)=>{let s="";for(let i=1;i<=end;i++)s+=(i===1?"M":"L")+X(i).toFixed(1)+" "+Yf(a[i]).toFixed(1)+" ";return s};
- let g="";for(let k=0;k<=4;k++){const u=Y*k/4,y=Yf(u);g+=`<line class="gl" x1="${L}" x2="${W-R}" y1="${y}" y2="${y}"/><text class="ax" x="${L-6}" y="${y+4}" text-anchor="end">${kfmt(u)}</text>`}
- [...new Set([1,8,15,22,N])].filter(i=>i<=N).forEach(i=>{g+=`<text class="ax" x="${X(i)}" y="${H-7}" text-anchor="middle">${i}</text>`});
- $("flow").innerHTML=`<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumulative spend by day">${g}<path d="${path(M.pc,M.pn)}" fill="none" stroke="var(--mut)" stroke-width="2"/><path d="${path(M.cc,last)}" fill="none" stroke="var(--ac)" stroke-width="2.5"/><circle cx="${X(last)}" cy="${Yf(M.cc[last])}" r="4" fill="var(--ac)"/></svg>`;
+ const months=[m,shiftM(m,-1),shiftM(m,-2),shiftM(m,-3)];
+ const colors=["var(--ac)","#8b7cf6","#e3a33b","#2999c7"];
+ const series=months.map((month,index)=>{
+  const n=dim(month),isCurrent=month===today.slice(0,7);
+  const lastDay=isCurrent?Number(today.slice(8,10)):n;
+  const daily=Array(n+1).fill(0);
+  spend(inM(month)).forEach(e=>{
+   const day=parseInt(String(e.date).slice(8,10),10);
+   if(day>=1&&day<=n)daily[day]+=Number(e.amt)||0;
+  });
+  const cumulative=Array(n+1).fill(0);
+  for(let d=1;d<=n;d++)cumulative[d]=cumulative[d-1]+daily[d];
+  return {month,label:mlabel(month),color:colors[index],daily,cumulative,lastDay,total:cumulative[lastDay],index};
+ });
+ const current=series[0],previous=series[1];
+ const day=Math.min(current.lastDay,previous.lastDay);
+ const comparison=current.cumulative[day]-previous.cumulative[day];
+ const change=previous.cumulative[day]?(comparison/previous.cumulative[day])*100:null;
+ const when=current.month===today.slice(0,7)?`By day ${day}`:"Through the selected month";
+ $("flowsum").innerHTML=`${when}: <b>${fmt(current.cumulative[day])}</b> vs ${fmt(previous.cumulative[day])} in ${esc(previous.label)} ${change===null?"":badge(current.cumulative[day],previous.cumulative[day])}`;
+ $("lgc").parentElement.parentElement.innerHTML=series.map(s=>`<span><i class="sw" style="background:${s.color}"></i>${esc(s.label)}</span>`).join("");
+
+ const W=640,H=250,L=58,R=16,T=16,B=30,maxDay=31;
+ const maxValue=Math.max(1,...series.map(s=>s.total));
+ const Y=u=>H-B-(u/maxValue)*(H-T-B);
+ const X=d=>L+(d-1)/(maxDay-1)*(W-L-R);
+ let grid="";
+ for(let k=0;k<=4;k++){
+  const value=maxValue*k/4,y=Y(value);
+  grid+=`<line class="gl" x1="${L}" x2="${W-R}" y1="${y}" y2="${y}"/><text class="ax" x="${L-7}" y="${y+4}" text-anchor="end">${kfmt(value)}</text>`;
+ }
+ [1,5,10,15,20,25,31].forEach(d=>{
+  grid+=`<text class="ax" x="${X(d)}" y="${H-8}" text-anchor="middle">${d}</text>`;
+ });
+ let lines="",points="";
+ series.slice().reverse().forEach(s=>{
+  const path=s.cumulative.slice(1,s.lastDay+1).map((v,i)=>`${i===0?"M":"L"}${X(i+1).toFixed(1)} ${Y(v).toFixed(1)}`).join(" ");
+  const width=s.index===0?3.2:2.2;
+  const opacity=s.index===0?1:.82;
+  lines+=`<path d="${path}" fill="none" stroke="${s.color}" stroke-width="${width}" opacity="${opacity}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  for(let d=1;d<=s.lastDay;d++){
+   const cumulative=s.cumulative[d],daily=s.daily[d];
+   const tooltip=`${s.label} · Day ${d}\nSpent on this day: ${fmt(daily)}\nCumulative spent through day ${d}: ${fmt(cumulative)}`;
+   points+=`<circle class="trendPoint" data-day="${d}" tabindex="0" role="img" aria-label="${esc(tooltip)}" cx="${X(d).toFixed(1)}" cy="${Y(cumulative).toFixed(1)}" r="3.1" fill="${s.color}" stroke="var(--card)" stroke-width="1"><title>${esc(tooltip)}</title></circle>`;
+  }
+ });
+ $("flow").innerHTML=`<svg class="ch trendChart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Four-month cumulative daily spending trend. Hover a point to see the full amount spent on that day and the cumulative amount.">${grid}${lines}${points}</svg>`;
 }
 function renderList(cur){
  let l=[...cur].sort((a,b)=>String(b.date).localeCompare(String(a.date)));if(view==="un")l=l.filter(e=>e.unn);
