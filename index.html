@@ -365,14 +365,14 @@ $("legend").addEventListener("mouseover",ev=>hl(idxOf(ev.target)));
 $("legend").addEventListener("mouseleave",()=>hl(-1));
 $("categoryBarChart").addEventListener("mouseover",ev=>hl(idxOf(ev.target)));
 $("categoryBarChart").addEventListener("mouseleave",()=>hl(-1));
-function drawMiniPie(targetId,legendId,items,total,centerTop,centerBottom,pctBase=total,baseLabel="of income"){
+function drawMiniPie(targetId,legendId,items,total,centerTop,centerBottom,pctBase=total,baseLabel="of income",centerValueText=null,showLegendPercent=true){
  const target=$(targetId),legend=$(legendId);const vals=items.filter(x=>x.value>0);const colors=["#0f8f6f","#f59e0b","#3b82f6","#8b5cf6","#ef4444"];
  if(!total||!vals.length){target.innerHTML='<p class="mut" style="text-align:center;margin:22px 0">No data yet</p>';legend.innerHTML="";return}
  const r=62,c=2*Math.PI*r;let off=0;
- const arcs=vals.map((x,i)=>{const len=x.value/total*c;const d=Math.max(len-1,0.5),pctValue=(x.value/(pctBase||total))*100,color=x.color||colors[i%colors.length];const el=`<circle class="miniSlice" data-i="${i}" cx="80" cy="80" r="${r}" fill="none" stroke="${color}" stroke-width="25" stroke-dasharray="${d} ${c-d}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)"><title>${esc(x.label)} · ${fmtPct(pctValue)} ${baseLabel}</title></circle>`;off+=len;return el}).join("");
+ const arcs=vals.map((x,i)=>{const len=x.value/total*c;const d=Math.max(len-1,0.5),pctValue=(x.value/(pctBase||total))*100,color=x.color||colors[i%colors.length];const el=`<circle class="miniSlice" data-i="${i}" cx="80" cy="80" r="${r}" fill="none" stroke="${color}" stroke-width="25" stroke-dasharray="${d} ${c-d}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)"><title>${esc(x.label)} · ${showLegendPercent?`${fmtPct(pctValue)} ${baseLabel}`:fmt(x.value)}</title></circle>`;off+=len;return el}).join("");
  const centerPct=vals.reduce((a,x)=>a+x.value,0)/(pctBase||total)*100;
- target.innerHTML=`<svg class="miniPie" viewBox="0 0 160 160" role="img"><circle cx="80" cy="80" r="62" fill="none" stroke="var(--bd)" stroke-width="25"/>${arcs}<text x="80" y="75" text-anchor="middle" font-size="10" fill="var(--mut)">${esc(centerTop)}</text><text x="80" y="94" text-anchor="middle" font-size="15" font-weight="700" fill="var(--tx)">${fmtPct(centerPct)}</text></svg>`;
- legend.innerHTML=vals.map((x,i)=>`<div class="pir" data-i="${i}"><i class="dot" style="background:${x.color||colors[i%colors.length]}"></i><span>${esc(x.label)} · ${fmtPct(x.value/(pctBase||total)*100)} ${baseLabel}</span></div>`).join("");
+ target.innerHTML=`<svg class="miniPie" viewBox="0 0 160 160" role="img"><circle cx="80" cy="80" r="62" fill="none" stroke="var(--bd)" stroke-width="25"/>${arcs}<text x="80" y="75" text-anchor="middle" font-size="10" fill="var(--mut)">${esc(centerTop)}</text><text x="80" y="94" text-anchor="middle" font-size="15" font-weight="700" fill="var(--tx)">${centerValueText===null?fmtPct(centerPct):esc(centerValueText)}</text></svg>`;
+ legend.innerHTML=vals.map((x,i)=>`<div class="pir" data-i="${i}"><i class="dot" style="background:${x.color||colors[i%colors.length]}"></i><span>${esc(x.label)}${showLegendPercent?` · ${fmtPct(x.value/(pctBase||total)*100)} ${baseLabel}`:` · ${fmt(x.value)}`}</span></div>`).join("");
  const section=target.parentElement;
  if(!section.dataset.pieHover){
   section.dataset.pieHover="1";
@@ -449,7 +449,7 @@ function renderCardPie(name,cycle,limit,spent,target,legend){
  else if(over>0){items=[{label:"Credit limit used",value:limit,color:"#f59e0b"},{label:"Over limit",value:over,color:"#c2362d"}]}
  else{items=[{label:"Cycle spending",value:spent,color:"#f59e0b"},{label:"Remaining limit this cycle",value:remaining,color:"#0f8f6f"}]}
  const total=items.reduce((a,x)=>a+x.value,0);
- drawMiniPie(target,legend,items,total,"Limit used",fmtPct(limit?spent/limit*100:100),limit||total,"of credit limit");
+ drawMiniPie(target,legend,items,total,limit>0?"Limit used":"Cycle spending",(limit>0?((spent/limit)*100).toFixed(2)+"%":"0.00%"),limit||total,"of credit limit",limit>0?null:fmt(spent),limit>0);
 }
 function renderCreditCards(){
  // Limits are intentionally never populated into the entry fields.
