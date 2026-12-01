@@ -22,6 +22,10 @@ button.g{background:transparent;color:var(--mut);padding:4px 9px}
 .menu summary::-webkit-details-marker{display:none}
 .mbox{position:absolute;right:0;top:42px;z-index:20;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:6px;display:flex;flex-direction:column;min-width:180px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .mbox button{background:none;border:0;text-align:left;padding:9px 12px;border-radius:8px}.mbox button:hover{background:var(--bg)}
+#viewSetup{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.48);display:none;align-items:center;justify-content:center;padding:18px}
+.viewbox{width:min(440px,100%);max-height:min(82vh,680px);overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px;box-shadow:0 12px 36px rgba(0,0,0,.24)}
+.viewbox h2{font-size:18px;margin:0 0 5px}.viewoptions{display:grid;gap:3px;margin:14px 0}.viewoptions label{display:flex;flex-direction:row;align-items:center;gap:10px;padding:9px 8px;border-radius:9px;color:var(--tx);font-size:14px}.viewoptions label:hover{background:var(--bg)}.viewoptions input{width:18px;height:18px;accent-color:var(--ac)}.viewactions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+[hidden]{display:none!important}
 .mnav{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px}
 .mnav button{width:38px;height:38px;border-radius:50%;padding:0;font-size:18px;background:var(--card)}
 #mlabel{font-weight:600;font-size:17px;min-width:120px;text-align:center}
@@ -181,7 +185,7 @@ svg.donut{width:100%;height:auto;max-width:280px;display:block;margin:0 auto}
     <details class="menu"><summary aria-label="More options">⋯</summary>
       <div class="mbox">
         <button id="imp">Import CSV</button><button id="tpl">Download template</button><button id="exp">Export CSV</button>
-        <button id="settings">Sheet connection</button><button id="installApp" type="button">Install app</button><button id="lock">Lock now</button><button id="chg">Change / remove PIN</button>
+        <button id="settings">Sheet connection</button><button id="customizeView" type="button">Customize view</button><button id="installApp" type="button">Install app</button><button id="lock">Lock now</button><button id="pinToggle">Enable PIN protection</button><button id="chg">Change PIN</button>
       </div>
     </details>
     <input type="file" id="impf" accept=".csv,text/csv" hidden>
@@ -256,6 +260,25 @@ svg.donut{width:100%;height:auto;max-width:280px;display:block;margin:0 auto}
   </div>
 
   </main>
+
+<div id="viewSetup" role="dialog" aria-modal="true" aria-labelledby="viewTitle">
+  <div class="viewbox">
+    <h2 id="viewTitle">Customize your dashboard</h2>
+    <p class="mut status">Choose which sections are visible. Your choices are saved in this browser.</p>
+    <div class="viewoptions" id="viewOptions">
+      <label><input type="checkbox" data-section="hero"> Overview &amp; balance</label>
+      <label><input type="checkbox" data-section="addExpense"> Add expense</label>
+      <label><input type="checkbox" data-section="trendCard"> Daily spending trend</label>
+      <label><input type="checkbox" data-section="categoryCard"> Category breakdown</label>
+      <label><input type="checkbox" data-section="paidFrom"> Paid from</label>
+      <label><input type="checkbox" data-section="entriesCard"> Entries</label>
+      <label><input type="checkbox" data-section="incomeUsage"> Income usage &amp; balance</label>
+      <label><input type="checkbox" data-section="creditCardPanel"> Credit cards &amp; bills</label>
+      <label><input type="checkbox" data-section="incomeCard"> Monthly income</label>
+    </div>
+    <div class="viewactions"><button class="g" id="resetView" type="button">Show all</button><button class="g" id="cancelView" type="button">Cancel</button><button class="p" id="saveView" type="button">Save view</button></div>
+  </div>
+</div>
 
 <div id="setup"><div class="setupbox">
   <h2>Connect your Google Sheet</h2>
@@ -669,15 +692,78 @@ $("saveconfig").onclick=async()=>{const url=$("apiurl").value.trim(),key=$("apik
  localStorage.setItem(URL_KEY,url);localStorage.setItem(API_KEY,key);$("setup").style.display="none";await refreshCloud()};
 async function H(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("st:"+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 const getPin=()=>{try{return localStorage.getItem(PIN_KEY)}catch(_){return null}};
-function unlock(){$("lockscreen").style.display="none";$("pin").value=""}
-function showLock(m){lockMode=m;$("lockscreen").style.display="flex";$("pin").value="";$("skip").style.display=m==="set"?"block":"none";$("lkmsg").textContent=m==="set"?"Set a PIN (4–8 digits)":m==="confirm"?"Re-enter the PIN to confirm":"Enter PIN";$("pin").focus()}
+function updatePinButton(){
+ const enabled=!!getPin();
+ $("pinToggle").textContent=enabled?"Disable PIN protection":"Enable PIN protection";
+ $("chg").style.display=enabled?"":"none";
+}
+function unlock(){$("lockscreen").style.display="none";$("pin").value="";updatePinButton()}
+function showLock(m){lockMode=m;$("lockscreen").style.display="flex";$("pin").value="";$("skip").style.display=m==="set"?"block":"none";$("skip").textContent="Cancel";$("lkerr").textContent="";$("lkmsg").textContent=m==="set"?"Set a PIN (4–8 digits)":m==="confirm"?"Re-enter the PIN to confirm":"Enter PIN";$("pin").focus()}
 $("skip").onclick=unlock;
 $("lkf").onsubmit=async ev=>{ev.preventDefault();const v=$("pin").value;$("lkerr").textContent="";if(!/^\d{4,8}$/.test(v)){$("lkerr").textContent="Use 4–8 digits";return}
  if(lockMode==="set"){tempPin=v;showLock("confirm");return}
- if(lockMode==="confirm"){if(v!==tempPin){showLock("set");$("lkerr").textContent="PINs did not match; try again.";return}localStorage.setItem(PIN_KEY,await H(v));unlock();return}
+ if(lockMode==="confirm"){if(v!==tempPin){showLock("set");$("lkerr").textContent="PINs did not match; try again.";return}localStorage.setItem(PIN_KEY,await H(v));tempPin="";unlock();return}
  if(await H(v)===getPin())unlock();else{$("lkerr").textContent="Wrong PIN";$("pin").value=""}};
-$("lock").onclick=()=>showLock(getPin()?"enter":"set");
-$("chg").onclick=async()=>{if(!getPin()){showLock("set");return}const current=prompt("Enter your current PIN");if(current&&await H(current)===getPin()){localStorage.removeItem(PIN_KEY);showLock("set")}else if(current!==null)alert("Wrong PIN")};
+$("lock").onclick=()=>{if(getPin())showLock("enter");else alert("PIN protection is disabled. Enable it from the menu first.")};
+$("pinToggle").onclick=async()=>{
+ const saved=getPin();
+ if(!saved){showLock("set");return}
+ const current=prompt("Enter your current PIN to disable PIN protection");
+ if(current===null)return;
+ if(await H(current)!==saved){alert("Wrong PIN. PIN protection remains enabled.");return}
+ if(confirm("Disable PIN protection on this device?")){
+  localStorage.removeItem(PIN_KEY);
+  unlock();
+  setStatus("PIN protection disabled on this device");
+ }
+};
+$("chg").onclick=async()=>{
+ const saved=getPin();
+ if(!saved)return;
+ const current=prompt("Enter your current PIN to change it");
+ if(current===null)return;
+ if(await H(current)===saved)showLock("set");
+ else alert("Wrong PIN. Your existing PIN has not changed.");
+};
+updatePinButton();
+
+// Close the overflow menu whenever the page moves or the user changes a view/tab.
+const overflowMenu=document.querySelector(".menu");
+const closeOverflowMenu=()=>{if(overflowMenu)overflowMenu.open=false};
+window.addEventListener("scroll",closeOverflowMenu,{passive:true,capture:true});
+document.addEventListener("click",ev=>{
+ if(overflowMenu?.open && !overflowMenu.contains(ev.target))closeOverflowMenu();
+ if(ev.target.closest(".mnav button,.tabs button"))closeOverflowMenu();
+},true);
+
+// Dashboard section visibility is stored locally and does not affect Sheet data.
+const VIEW_KEY="spend_tracker_visible_sections_v1";
+const VIEW_SECTIONS=["hero","addExpense","trendCard","categoryCard","paidFrom","entriesCard","incomeUsage","creditCardPanel","incomeCard"];
+function readView(){
+ try{const saved=JSON.parse(localStorage.getItem(VIEW_KEY)||"null");if(saved&&typeof saved==="object")return Object.fromEntries(VIEW_SECTIONS.map(id=>[id,saved[id]!==false]));}catch(_){}
+ return Object.fromEntries(VIEW_SECTIONS.map(id=>[id,true]));
+}
+function applyView(settings){
+ VIEW_SECTIONS.forEach(id=>{const el=$(id);if(el)el.hidden=settings[id]===false;});
+}
+function openViewSetup(){
+ closeOverflowMenu();
+ const current=readView();
+ document.querySelectorAll("#viewOptions input[data-section]").forEach(input=>input.checked=current[input.dataset.section]!==false);
+ $("viewSetup").style.display="flex";
+}
+function closeViewSetup(){$("viewSetup").style.display="none"}
+$("customizeView").onclick=openViewSetup;
+$("cancelView").onclick=closeViewSetup;
+$("viewSetup").addEventListener("click",ev=>{if(ev.target===$("viewSetup"))closeViewSetup()});
+$("resetView").onclick=()=>document.querySelectorAll("#viewOptions input[data-section]").forEach(input=>input.checked=true);
+$("saveView").onclick=()=>{
+ const selected=Object.fromEntries([...document.querySelectorAll("#viewOptions input[data-section]")].map(input=>[input.dataset.section,input.checked]));
+ if(!Object.values(selected).some(Boolean)){alert("Keep at least one dashboard section visible.");return;}
+ try{localStorage.setItem(VIEW_KEY,JSON.stringify(selected));}catch(_){alert("Could not save your view settings in this browser.");return;}
+ applyView(selected);closeViewSetup();setStatus("Dashboard view saved on this device");
+};
+applyView(readView());
 
 async function start(){
  render();
@@ -686,7 +772,7 @@ async function start(){
  setInterval(()=>{if(document.visibilityState==="visible"&&!busy&&!paymentEditing&&config().url)refreshCloud(true)},15000);
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!paymentEditing&&config().url)refreshCloud(true)});
  window.addEventListener("focus",()=>{if(!paymentEditing&&config().url)refreshCloud(true)});
- showLock(getPin()?"enter":"set");
+ if(getPin())showLock("enter");else unlock();
 }
 if(matchMedia("(min-width:960px)").matches)document.querySelector("details.fl").open=true;
 start();
