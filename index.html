@@ -9,7 +9,8 @@
 :root{--bg:#f3f4f0;--card:#fff;--tx:#1c1d1b;--mut:#6f7069;--bd:#e5e6df;--ac:#0f8f6f;--acs:#e3f4ee;--bad:#c2362d;--good:#1b8040;--shadow:0 1px 2px rgba(20,20,10,.05),0 4px 14px rgba(20,20,10,.04)}
 @media(prefers-color-scheme:dark){:root{--bg:#141514;--card:#1f201e;--tx:#efeee8;--mut:#a3a39a;--bd:#33342f;--ac:#4cc3a0;--acs:#1c3a31;--bad:#ff8a80;--good:#6fd68c;--shadow:none}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg) url("https://raw.githubusercontent.com/MY-WEB-Domain/spend-tracker/main/icons/Background.png") center top / cover fixed no-repeat;color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(max-width:700px){body{background-attachment:scroll;background-position:center top;background-size:auto 100vh}}
 main{max-width:620px;margin:0 auto;padding:14px}
 h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 10px}
 .mut{color:var(--mut)}.status{font-size:12px}
@@ -221,6 +222,80 @@ svg.donut{width:100%;height:auto;max-width:280px;display:block;margin:0 auto}
 /* Use the supplied repository background image behind the tracker */
 body{background-color:var(--bg);background-image:linear-gradient(rgba(8,15,25,.22),rgba(8,15,25,.22)),url("./icons/Background.png");background-position:center center;background-size:cover;background-repeat:no-repeat;background-attachment:fixed}
 @media(max-width:700px){body{background-attachment:scroll;background-position:center top;background-size:cover}}
+
+/* Compact overview sizing - correctly kept inside the stylesheet */
+.hero{padding:14px 16px 16px;border-radius:18px}
+.heroTop{gap:10px}
+#heroMain{min-height:96px;padding:3px 2px}
+#heroMain>small{font-size:13px}
+#heroMain .big{font-size:clamp(32px,3.6vw,46px);margin:3px 0 6px}
+#dayPanel{max-width:320px;padding:10px 12px;border-radius:16px}
+#dayPanel>small{font-size:13px}
+.dayNav{gap:6px;margin:6px 0}
+.dayNav button{width:30px;height:30px;font-size:17px}
+.dayNav input{height:32px;font-size:12px}
+.dayBig{font-size:28px}
+#heroRows{gap:8px;margin-top:9px}
+.heroTile{min-height:72px;padding:9px 11px;gap:9px;border-radius:14px}
+.heroTile .tileIcon{width:38px;height:38px;font-size:19px}
+.heroTile .tileLabel{font-size:12px}
+.heroTile b{font-size:19px;margin:2px 0 1px}
+.heroTile small{font-size:10px}
+.heroTile .tileArrow{width:22px;height:22px;font-size:16px}
+main{max-width:1180px!important;width:100%;padding:14px 18px!important;gap:12px!important}
+.top{margin-bottom:8px}
+@media(max-width:700px){
+ main{max-width:100%!important;padding:9px 10px!important;gap:9px!important}
+ .hero{padding:11px 10px 12px;border-radius:15px}
+ .heroTop{grid-template-columns:minmax(0,1fr);gap:7px}
+ #heroMain{min-height:72px;padding:2px}
+ #heroMain>small{font-size:12px}
+ #heroMain .big{font-size:clamp(30px,8vw,40px);margin:2px 0 4px}
+ #dayPanel{max-width:none;width:100%;padding:8px 10px;border-radius:13px}
+ #dayPanel>small{font-size:12px}
+ .dayNav{margin:4px 0}
+ .dayNav button{width:28px;height:28px}
+ .dayNav input{height:29px}
+ .dayBig{font-size:24px}
+ #heroRows{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:7px}
+ .heroTile{min-height:64px;padding:7px 8px;gap:7px;border-radius:12px}
+ .heroTile .tileIcon{width:31px;height:31px;font-size:16px}
+ .heroTile .tileLabel{font-size:11px;line-height:1.15}
+ .heroTile b{font-size:16px;margin:2px 0}
+ .heroTile small{font-size:9px;line-height:1.2}
+ .heroTile .tileArrow{width:18px;height:18px;font-size:13px}
+}
+@media(max-width:380px){
+ main{padding:7px 7px!important}
+ .heroTile{padding:6px;gap:5px}
+ .heroTile .tileIcon{width:27px;height:27px;font-size:14px}
+ .heroTile .tileLabel{font-size:10px}
+ .heroTile b{font-size:15px}
+ .heroTile small{font-size:8px}
+ .heroTile .tileArrow{display:none}
+}
+@media(min-width:960px){
+ main{max-width:1180px!important;padding:14px 18px!important}
+ .heroTop{grid-template-columns:minmax(0,1fr) minmax(250px,320px)}
+ #heroMain{min-height:92px}
+}
+
+
+/* Keep the wallet artwork inside the Spend dashboard only */
+body{background:var(--bg)!important}
+#hero{
+  background-color:#087e91;
+  background-image:
+    linear-gradient(90deg,rgba(0,151,139,.36),rgba(0,75,150,.24)),
+    url("./icons/Background.png");
+  background-position:center center;
+  background-size:cover;
+  background-repeat:no-repeat;
+}
+@media(max-width:700px){
+  #hero{background-position:center center;background-size:cover}
+}
+
 </style>
 
 <meta name="theme-color" content="#141514">
@@ -231,6 +306,8 @@ body{background-color:var(--bg);background-image:linear-gradient(rgba(8,15,25,.2
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Spend Tracker">
+
+
 
 </head>
 <body>
@@ -688,8 +765,8 @@ function render(){
  $("heroRows").innerHTML=
   tile("unnecessary","▣","Unnecessary",fmt(unT),`${tot?Math.round(unT/tot*100):0}% of spend`,"unnecessary")+
   tile("saved","▮","Saved",fmt(sv),`last month ${fmt(sum(prv.filter(e=>e.cat===SAV)))}`,"saved")+
-  tile("incomeSpent","▥","Income spent",income?fmtPct(allOut/income*100):"0%",`${fmt(allOut)} spent of ${fmt(income)} income`,"incomeSpent")+
-  tile("incomeRemaining","◔","Income remaining",income?fmtPct(balance/income*100):"0%",`${fmt(balance)} remaining from ${fmt(income)}`,"incomeRemaining")+
+  tile("incomeSpent","▥","Income spent",income?fmtPct(allOut/income*100):"0%","Percentage of monthly income used","incomeSpent")+
+  tile("incomeRemaining","◔","Income remaining",income?fmtPct(balance/income*100):"0%","Percentage of monthly income remaining","incomeRemaining")+
   tile("mbCard","▤","Credit Card MB · Outstanding · "+mlabel(m),fmt(mbMain),mbSummary.paidAmount>0?`Paid · Remaining ${fmt(mbSummary.remaining)}`:(mbSummary.finalized?"Monthly bill":"Billing-cycle spend"),"mbCard")+
   tile("sgCard","▤","Credit Card SG · Outstanding · "+mlabel(m),fmt(sgMain),sgSummary.paidAmount>0?`Paid · Remaining ${fmt(sgSummary.remaining)}`:(sgSummary.finalized?"Monthly bill":"Billing-cycle spend"),"sgCard");
  renderDay(m,cur);renderIncomeForm(m);renderCreditCards();renderCardBillHistory();renderDonut(cs,ps,tot);renderIncomeCharts(m,cur);renderFlow(M,m);renderList(cur);
@@ -999,54 +1076,3 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 </script>
 </body>
 </html>
-<style>
-/* Compact overview sizing for desktop, tablet and mobile browser windows */
-.hero{padding:16px 18px 18px;border-radius:20px}
-.heroTop{gap:12px}
-#heroMain{min-height:118px;padding:4px 2px}
-#heroMain>small{font-size:14px}
-#heroMain .big{font-size:clamp(36px,4.2vw,54px);margin:4px 0 7px}
-#dayPanel{max-width:340px;padding:12px 14px;border-radius:18px}
-#dayPanel>small{font-size:14px}
-.dayNav{gap:6px;margin:7px 0}
-.dayNav button{width:34px;height:34px;font-size:19px}
-.dayNav input{height:36px;font-size:13px}
-.dayBig{font-size:32px}
-#heroRows{gap:10px;margin-top:11px}
-.heroTile{min-height:86px;padding:12px 14px;gap:12px;border-radius:18px}
-.heroTile .tileIcon{width:48px;height:48px;font-size:23px}
-.heroTile .tileLabel{font-size:14px}
-.heroTile b{font-size:23px;margin:3px 0 1px}
-.heroTile small{font-size:12px}
-.heroTile .tileArrow{width:26px;height:26px;font-size:19px}
-@media(max-width:700px){
- .hero{padding:13px 12px 14px;border-radius:17px}
- .heroTop{grid-template-columns:minmax(0,1fr);gap:8px}
- #heroMain{min-height:82px;padding:2px}
- #heroMain .big{font-size:clamp(34px,9vw,46px)}
- #dayPanel{max-width:none;width:100%;padding:9px 11px;border-radius:15px}
- .dayNav{margin:5px 0}
- .dayNav button{width:31px;height:31px}
- .dayNav input{height:32px}
- .dayBig{font-size:27px}
- #heroRows{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px}
- .heroTile{min-height:76px;padding:9px;gap:8px;border-radius:14px}
- .heroTile .tileIcon{width:36px;height:36px;font-size:18px}
- .heroTile .tileLabel{font-size:12px;line-height:1.2}
- .heroTile b{font-size:18px;margin:2px 0}
- .heroTile small{font-size:10px;line-height:1.25}
- .heroTile .tileArrow{width:20px;height:20px;font-size:15px}
-}
-@media(max-width:380px){
- .heroTile{padding:8px;gap:6px}
- .heroTile .tileIcon{width:30px;height:30px;font-size:15px}
- .heroTile .tileLabel{font-size:11px}
- .heroTile b{font-size:16px}
- .heroTile small{font-size:9px}
- .heroTile .tileArrow{display:none}
-}
-@media(min-width:960px){
- .heroTop{grid-template-columns:minmax(0,1fr) minmax(270px,340px)}
- #heroMain{min-height:112px}
-}
-</style>
